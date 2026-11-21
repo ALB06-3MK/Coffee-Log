@@ -1,0 +1,315 @@
+import { Bean as BeanIcon, Camera, Pencil, Plus, Settings2, TimerReset } from 'lucide-react'
+import { useRef, useState } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
+import { localDate, roastFreshness } from '../coffee'
+import {
+  EmptyState, FlavorBadges, FlavorPicker, FormActions, FormErrors, InputField, issueLabels,
+  PageHeading, Section, Segmented, SelectField,
+} from '../components'
+import { bagPhoto, quickFreshnessLevels, roastLevels } from '../config'
+import { saveBean, saveGrinder } from '../db'
+import { formatDate } from '../i18n'
+import type { Message, Translate } from '../i18n'
+import { beanSchema, grinderSchema } from '../models'
+import type { Bean, FlavorTag, Grinder, Locale, QuickFreshness, RoastLevel } from '../models'
+import { readBagPhoto } from '../photo'
+import { navigate, paths } from '../routes'
+
+export function BeansScreen({ beans, locale, t }: {
+  beans: Bean[]; locale: Locale; t: Translate
+}) {
+  const add = <a className="button button-primary" href={paths.addBean}><Plus size={18} />{t('addBean')}</a>
+  return (
+    <div className="page-stack">
+      <PageHeading title={t('beans')} subtitle={t('beansSubtitle')} action={beans.length ? add : undefined} />
+      {beans.length ? (
+        <ul className="collection-grid">
+          {beans.map((bean) => {
+            const age = bean.freshness.kind === 'quick'
+              ? bean.freshness.level
+              : roastFreshness(bean.freshness.roastedOn)
+            return (
+              <li className="panel collection-card" key={bean.id}>
+                <div className="collection-main">
+                  {bean.photo
+                    ? <img className="bean-thumb" src={bean.photo} alt={t('photo')} loading="lazy" />
+                    : <span className="collection-icon"><BeanIcon size={24} /></span>}
+                  <div className="collection-title">
+                    <h2 dir="auto">{bean.name}</h2>
+                    <p><bdi>{bean.origin}</bdi> · <bdi>{bean.region}</bdi></p>
+                  </div>
+                  <a href={paths.editBean(bean.id)} className="button button-quiet icon-button"
+                    aria-label={t('editBean') + ' ' + bean.name} title={t('editBean')}>
+                    <Pencil size={18} />
+                  </a>
+                </div>
+                <div className="collection-meta">
+                  <span className="roast-badge" data-roast={bean.roast}>{t(bean.roast)}</span>
+                  {age && <span className="subtle-badge" data-age={age}>{t(age)}</span>}
+                  {bean.freshness.kind === 'precise' && (
+                    <bdi className="muted">{formatDate(bean.freshness.roastedOn, locale)}</bdi>
+                  )}
+                </div>
+                <p className="collection-process">
+                  <bdi>{bean.variety}</bdi> · <bdi>{bean.process}</bdi>
+                  {bean.roaster && <> · <bdi>{bean.roaster}</bdi></>}
+                </p>
+                {!!bean.bagTags.length && <FlavorBadges tags={bean.bagTags} t={t} />}
+              </li>
+            )
+          })}
+        </ul>
+      ) : <EmptyState title={t('noBeansTitle')} description={t('noBeansText')}
+        icon={<BeanIcon size={30} />} action={add} />}
+    </div>
+  )
+}
+
+const beanFields = [
+  ['name', 'beanName'], ['origin', 'origin'], ['region', 'region'], ['variety', 'variety'], ['process', 'process'],
+] as const
+
+const quickLabels = { fresh: 'quickFresh', medium: 'quickMedium', old: 'quickOld' } as const
+
+export function BeanForm({ source, next, onSaved, locale, t }: {
+  source?: Bean; next: string; onSaved: (message: Message) => void; locale: Locale; t: Translate
+}) {
+  const [previous] = useState(source)
+  const [details, setDetails] = useState({
+    name: previous?.name ?? '',
+    origin: previous?.origin ?? '',
+    region: previous?.region ?? '',
+    variety: previous?.variety ?? '',
+    process: previous?.process ?? '',
+    body: previous?.body ?? '',
+    roaster: previous?.roaster ?? '',
+  })
+  const [roast, setRoast] = useState<RoastLevel | ''>(previous?.roast ?? '')
+  const [kind, setKind] = useState<Bean['freshness']['kind']>(previous?.freshness.kind ?? 'quick')
+  const [quick, setQuick] = useState<QuickFreshness | ''>(
+    previous?.freshness.kind === 'quick' ? previous.freshness.level : '',
+  )
+  const [roastedOn, setRoastedOn] = useState(
+    previous?.freshness.kind === 'precise' ? previous.freshness.roastedOn : '',
+  )
+  const [tags, setTags] = useState<FlavorTag[]>(previous?.bagTags ?? [])
+  const [photo, setPhoto] = useState(previous?.photo)
+  const [photoError, setPhotoError] = useState(false)
+  const [readingPhoto, setReadingPhoto] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const [errors, setErrors] = useState<Message[]>([])
+  const [saving, setSaving] = useState(false)
+  const preciseLevel = roastFreshness(roastedOn)
+  const optional = ' · ' + t('optional')
+
+  async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setReadingPhoto(true)
+    setPhotoError(false)
+    try {
+      setPhoto(await readBagPhoto(file))
+    } catch {
+      setPhotoError(true)
+    } finally {
+      setReadingPhoto(false)
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (saving || readingPhoto) return
+    const now = new Date().toISOString()
+    const parsed = beanSchema.safeParse({
+      ...details,
+      id: previous?.id ?? crypto.randomUUID(),
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now,
+      roast,
+      body: details.body.trim() || undefined,
+      roaster: details.roaster.trim() || undefined,
+      bagTags: tags,
+      freshness: kind === 'quick' ? { kind, level: quick } : { kind, roastedOn },
+      photo,
+    })
+    if (!parsed.success) {
+      setErrors(issueLabels(parsed.error.issues, {
+        ...Object.fromEntries(beanFields),
+        roast: 'roast',
+        freshness: kind === 'quick' ? 'chooseFreshness' : 'futureRoastDate',
+      }))
+      return
+    }
+    if (kind === 'precise' && !preciseLevel) {
+      setErrors(['futureRoastDate'])
+      return
+    }
+    setSaving(true)
+    setErrors([])
+    try {
+      await saveBean(parsed.data, previous)
+      onSaved('beanSaved')
+      navigate(next)
+    } catch {
+      setErrors(['saveFailed'])
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="page-stack narrow-page">
+      <PageHeading title={t(previous ? 'editBean' : 'addBean')} />
+      <form className="form-stack" onSubmit={submit} noValidate>
+        <FormErrors errors={errors} t={t} />
+        <Section title={t('beanInfo')} icon={<BeanIcon size={20} />}>
+          <div className="fields-grid">
+            {beanFields.map(([key, label]) => (
+              <InputField key={key} label={t(label)} dir="auto" required value={details[key]}
+                onChange={(event) => setDetails({ ...details, [key]: event.target.value })} />
+            ))}
+            <SelectField label={t('roast')} required value={roast}
+              onChange={(event) => setRoast(event.target.value as RoastLevel | '')}>
+              <option value="">{t('chooseRoast')}</option>
+              {roastLevels.map((level) => <option key={level} value={level}>{t(level)}</option>)}
+            </SelectField>
+            <InputField label={t('roaster') + optional} dir="auto" value={details.roaster}
+              onChange={(event) => setDetails({ ...details, roaster: event.target.value })} />
+            <InputField label={t('body') + optional} dir="auto" value={details.body}
+              onChange={(event) => setDetails({ ...details, body: event.target.value })} />
+          </div>
+        </Section>
+
+        <Section title={t('freshness')} icon={<TimerReset size={20} />}>
+          <div className="section-stack">
+            <Segmented label={t('freshness')} value={kind} onChange={setKind}
+              options={[{ value: 'quick', label: t('quick') }, { value: 'precise', label: t('precise') }]} />
+            {kind === 'quick' ? (
+              <SelectField label={t('chooseFreshness')} value={quick} required
+                onChange={(event) => setQuick(event.target.value as QuickFreshness | '')}>
+                <option value="">{t('chooseFreshness')}</option>
+                {quickFreshnessLevels.map((level) => <option key={level} value={level}>{t(quickLabels[level])}</option>)}
+              </SelectField>
+            ) : (
+              <InputField label={t('roastedOn')} type="date" dir="ltr" max={localDate()} required
+                value={roastedOn} onChange={(event) => setRoastedOn(event.target.value)}
+                hint={preciseLevel
+                  ? <span className="subtle-badge" data-age={preciseLevel}>{t(preciseLevel)}</span>
+                  : t('dateHint')} />
+            )}
+          </div>
+        </Section>
+
+        <Section title={t('bagTags')}>
+          <FlavorPicker label={t('bagTags')} value={tags} onChange={setTags} t={t} locale={locale} />
+        </Section>
+
+        <Section title={t('photo')} icon={<Camera size={20} />}>
+          <div className="photo-controls">
+            {photo && <img src={photo} alt={t('photo')} className="bag-preview" />}
+            <div>
+              <p className="field-hint">{t('photoHint')}</p>
+              <div className="button-row">
+                <input ref={photoInput} type="file" accept={bagPhoto.mimeTypes.join(',')}
+                  hidden aria-label={t('uploadPhoto')} onChange={choosePhoto} />
+                <button type="button" className="button button-secondary" disabled={readingPhoto}
+                  onClick={() => photoInput.current?.click()}>{t(readingPhoto ? 'readingPhoto' : 'uploadPhoto')}</button>
+                {photo && <button type="button" className="button button-quiet" disabled={readingPhoto}
+                  onClick={() => { setPhoto(undefined); setPhotoError(false) }}>{t('removePhoto')}</button>}
+              </div>
+              {photoError && <p className="inline-error" role="alert">{t('invalidPhoto')}</p>}
+            </div>
+          </div>
+        </Section>
+
+        <FormActions label={t('saveBean')} t={t} cancelHref={next} saving={saving} disabled={readingPhoto} />
+      </form>
+    </div>
+  )
+}
+
+export function GrindersScreen({ grinders, t }: { grinders: Grinder[]; t: Translate }) {
+  const add = <a className="button button-primary" href={paths.addGrinder}><Plus size={18} />{t('addGrinder')}</a>
+  return (
+    <div className="page-stack">
+      <PageHeading title={t('grinders')} subtitle={t('grindersSubtitle')} action={grinders.length ? add : undefined} />
+      {grinders.length ? (
+        <ul className="collection-grid">
+          {grinders.map((grinder) => (
+            <li key={grinder.id} className="panel collection-card">
+              <div className="collection-main">
+                <span className="collection-icon"><Settings2 size={24} /></span>
+                <div className="collection-title">
+                  <h2 dir="auto">{grinder.name}</h2>
+                  <p dir="auto">{grinder.defaultSetting || t('noDefaultSetting')}</p>
+                </div>
+                <a href={paths.editGrinder(grinder.id)} className="button button-quiet icon-button"
+                  aria-label={t('editGrinder') + ' ' + grinder.name} title={t('editGrinder')}>
+                  <Pencil size={18} />
+                </a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <EmptyState title={t('noGrindersTitle')} description={t('noGrindersText')}
+        icon={<Settings2 size={30} />} action={add} />}
+    </div>
+  )
+}
+
+export function GrinderForm({ source, next, onSaved, t }: {
+  source?: Grinder; next: string; onSaved: (message: Message) => void; t: Translate
+}) {
+  const [previous] = useState(source)
+  const [name, setName] = useState(previous?.name ?? '')
+  const [setting, setSetting] = useState(previous?.defaultSetting ?? '')
+  const [errors, setErrors] = useState<Message[]>([])
+  const [saving, setSaving] = useState(false)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (saving) return
+    const now = new Date().toISOString()
+    const parsed = grinderSchema.safeParse({
+      id: previous?.id ?? crypto.randomUUID(),
+      createdAt: previous?.createdAt ?? now,
+      updatedAt: now,
+      name,
+      defaultSetting: setting,
+    })
+    if (!parsed.success) {
+      setErrors(['grinderName'])
+      return
+    }
+    setSaving(true)
+    setErrors([])
+    try {
+      await saveGrinder(parsed.data, previous)
+      onSaved('grinderSaved')
+      navigate(next)
+    } catch {
+      setErrors(['saveFailed'])
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="page-stack narrow-page">
+      <PageHeading title={t(previous ? 'editGrinder' : 'addGrinder')} />
+      <form className="form-stack" onSubmit={submit} noValidate>
+        <FormErrors errors={errors} t={t} />
+        <Section title={t('grinder')} icon={<Settings2 size={20} />}>
+          <div className="section-stack">
+            <InputField label={t('grinderName')} dir="auto" value={name} required
+              onChange={(event) => setName(event.target.value)} />
+            <InputField label={t('defaultSetting')} hint={t('grinderHint')} dir="auto"
+              placeholder={t('settingExample')} value={setting} onChange={(event) => setSetting(event.target.value)} />
+          </div>
+        </Section>
+        <FormActions label={t('saveGrinder')} t={t} cancelHref={next} saving={saving} />
+      </form>
+    </div>
+  )
+}

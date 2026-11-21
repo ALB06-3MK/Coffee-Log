@@ -1,0 +1,257 @@
+import {
+  Bean as BeanIcon, CircleAlert, Clock3, HardDrive, Moon, Plus, Settings, Settings2, Sun,
+} from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { ReactNode } from 'react'
+import { EmptyState, PageHeading } from './components'
+import { defaultPreferences } from './config'
+import { readJournal, updatePreferences } from './db'
+import { translations } from './i18n'
+import type { Message, Translate } from './i18n'
+import type { Locale, Preferences } from './models'
+import { activePage, paths, useRoute } from './routes'
+import { BrewForm } from './screens/brew-form'
+import { BeanForm, BeansScreen, GrinderForm, GrindersScreen } from './screens/collections'
+import { BrewDetails, emptyHistoryFilters, HistoryScreen } from './screens/history'
+import type { HistoryFilters } from './screens/history'
+import { SettingsScreen } from './screens/settings'
+
+const darkMediaQuery = '(prefers-color-scheme: dark)'
+function darkPreference() {
+  return window.matchMedia(darkMediaQuery).matches
+}
+function subscribeToDarkPreference(onChange: () => void) {
+  const media = window.matchMedia(darkMediaQuery)
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
+}
+
+const navItems = {
+  history: { title: 'history', shortTitle: 'historyNav', path: paths.history, icon: Clock3 },
+  newBrew: { title: 'newBrew', shortTitle: 'newBrewNav', path: paths.newBrew, icon: Plus },
+  beans: { title: 'beans', shortTitle: 'beansNav', path: paths.beans, icon: BeanIcon },
+  grinders: { title: 'grinders', shortTitle: 'grinders', path: paths.grinders, icon: Settings2 },
+  settings: { title: 'settings', shortTitle: 'settings', path: paths.settings, icon: Settings },
+} as const
+
+const desktopOrder = ['history', 'newBrew', 'beans', 'grinders', 'settings'] as const
+const mobileOrder = ['history', 'beans', 'newBrew', 'grinders', 'settings'] as const
+
+function Brand({ locale, t }: { locale: Locale; t: Translate }) {
+  return (
+    <a className="wordmark" href={paths.history}>
+      <img src="/icon-192.png" width={46} height={46} alt="" />
+      <span>
+        <strong>{t('appName')}</strong>
+        {locale === 'ar' && <span className="wordmark-english" lang="en" dir="ltr">COFFEE LOG</span>}
+      </span>
+    </a>
+  )
+}
+
+function Navigation({ active, mobile, t }: {
+  active: string
+  mobile: boolean
+  t: Translate
+}) {
+  return (
+    <nav className={mobile ? 'mobile-nav' : 'sidebar-nav'} aria-label={t('mainNav')}>
+      {(mobile ? mobileOrder : desktopOrder).map((key) => {
+        const item = navItems[key]
+        const Icon = item.icon
+        return (
+          <a key={key} href={item.path} aria-current={active === key ? 'page' : undefined}
+            className={key === 'newBrew' ? 'nav-new-brew' : undefined}>
+            <span className="nav-icon"><Icon size={mobile ? 21 : 20} aria-hidden="true" /></span>
+            <span>{t(mobile ? item.shortTitle : item.title)}</span>
+          </a>
+        )
+      })}
+    </nav>
+  )
+}
+
+function ThemeToggle({ dark, onToggle, compact, t }: {
+  dark: boolean; onToggle: () => void; compact?: boolean; t: Translate
+}) {
+  const label = t(dark ? 'switchLight' : 'switchDark')
+  return (
+    <button type="button" className={compact ? 'theme-toggle icon-button' : 'theme-toggle'}
+      aria-label={label} title={label} onClick={onToggle}>
+      {dark ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+      {!compact && <span>{t(dark ? 'themeLight' : 'themeDark')}</span>}
+    </button>
+  )
+}
+
+export function App() {
+  const { route, hash } = useRoute()
+  const journal = useLiveQuery(async () => {
+    try {
+      return await readJournal()
+    } catch {
+      return null
+    }
+  }, [])
+  const preferences = journal?.preferences ?? defaultPreferences
+  const t = translations(preferences.locale)
+  const systemDark = useSyncExternalStore(subscribeToDarkPreference, darkPreference)
+  const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark)
+  const [filters, setFilters] = useState<HistoryFilters>(emptyHistoryFilters)
+  const [status, setStatus] = useState<{ message: Message }>()
+  const mainRef = useRef<HTMLElement>(null)
+  const ready = journal !== undefined
+
+  useEffect(() => {
+    document.documentElement.lang = preferences.locale
+    document.documentElement.dir = preferences.locale === 'ar' ? 'rtl' : 'ltr'
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1a1512' : '#f7f4ef')
+    document.title = preferences.locale === 'ar' ? 'سجل القهوة | Coffee Log' : 'Coffee Log'
+  }, [preferences.locale, dark])
+
+  useEffect(() => {
+    if (!ready) return
+    window.scrollTo(0, 0)
+    mainRef.current?.querySelector('h1')?.focus({ preventScroll: true })
+  }, [hash, ready])
+
+  useEffect(() => {
+    if (!status) return
+    const timeout = window.setTimeout(() => setStatus(undefined), 5000)
+    return () => window.clearTimeout(timeout)
+  }, [status])
+
+  function notify(message: Message) {
+    if (message === 'restored') setFilters(emptyHistoryFilters)
+    setStatus({ message })
+  }
+
+  async function changePreferences(change: Partial<Omit<Preferences, 'id'>>) {
+    try {
+      await updatePreferences(change)
+    } catch {
+      notify('saveFailed')
+    }
+  }
+
+  const toggleTheme = () => void changePreferences({ theme: dark ? 'light' : 'dark' })
+  const active = activePage(route)
+
+  return (
+    <div className="app-shell">
+      <a href="#main-content" className="skip-link" onClick={(event) => {
+        event.preventDefault()
+        mainRef.current?.focus()
+      }}>{t('skipToContent')}</a>
+
+      <aside className="sidebar">
+        <Brand locale={preferences.locale} t={t} />
+        <Navigation active={active} mobile={false} t={t} />
+        <div className="sidebar-footer">
+          <ThemeToggle dark={dark} onToggle={toggleTheme} t={t} />
+          <p><HardDrive size={15} aria-hidden="true" />{t('localData')}</p>
+        </div>
+      </aside>
+
+      <header className="mobile-header">
+        <Brand locale={preferences.locale} t={t} />
+        <ThemeToggle dark={dark} compact onToggle={toggleTheme} t={t} />
+      </header>
+
+      <main className="app-main" ref={mainRef} id="main-content" tabIndex={-1}>
+        {journal === undefined ? <p role="status" className="loading">{t('loading')}</p> : journal === null ? (
+          <>
+            <PageHeading title={t('appName')} />
+            <EmptyState title={t('storageUnavailable')} description="" icon={<CircleAlert size={30} />}
+              action={<button type="button" className="button button-secondary"
+                onClick={() => window.location.reload()}>{t('retry')}</button>} />
+          </>
+        ) : (
+          <JournalScreen key={hash} route={route} journal={journal} filters={filters}
+            onFilters={setFilters} onStatus={notify} onPreferences={(change) => void changePreferences(change)} t={t} />
+        )}
+      </main>
+      <Navigation active={active} mobile t={t} />
+      <div role="status" className={status ? 'toast' : 'sr-only'}>{status && t(status.message)}</div>
+    </div>
+  )
+}
+
+function JournalScreen({ route, journal, filters, onFilters, onStatus, onPreferences, t }: {
+  route: ReturnType<typeof useRoute>['route']
+  journal: Awaited<ReturnType<typeof readJournal>>
+  filters: HistoryFilters
+  onFilters: (filters: HistoryFilters) => void
+  onStatus: (message: Message) => void
+  onPreferences: (change: Partial<Omit<Preferences, 'id'>>) => void
+  t: Translate
+}) {
+  const { beans, grinders, brews, preferences } = journal
+  const { locale } = preferences
+  const missing = () => (
+    <div className="page-stack">
+      <PageHeading title={t('missingRecord')} />
+      <a href={paths.history} className="button button-secondary">{t('backToHistory')}</a>
+    </div>
+  )
+
+  switch (route.page) {
+    case 'history':
+      return <HistoryScreen beans={beans} brews={brews} filters={filters} onFilters={onFilters} locale={locale} t={t} />
+    case 'beans':
+      return <BeansScreen beans={beans} locale={locale} t={t} />
+    case 'bean-form': {
+      const bean = beans.find((item) => item.id === route.id)
+      if (route.id && !bean) return missing()
+      return <BeanForm source={bean} next={route.next === 'brew' ? paths.newBrew : paths.beans}
+        onSaved={onStatus} locale={locale} t={t} />
+    }
+    case 'grinders':
+      return <GrindersScreen grinders={grinders} t={t} />
+    case 'grinder-form': {
+      const grinder = grinders.find((item) => item.id === route.id)
+      if (route.id && !grinder) return missing()
+      return <GrinderForm source={grinder} next={route.next === 'brew' ? paths.newBrew : paths.grinders}
+        onSaved={onStatus} t={t} />
+    }
+    case 'brew-form': {
+      const brew = route.intent === 'new' ? undefined : brews.find((item) => item.id === route.id)
+      if (route.intent !== 'new' && !brew) return missing()
+      if (!beans.length) {
+        return <BrewPrerequisite title={t('noBeansTitle')} description={t('beanBeforeBrew')}
+          to={paths.addBeanForBrew} label={t('addBean')} icon={<BeanIcon size={30} />} t={t} />
+      }
+      if (!grinders.length) {
+        return <BrewPrerequisite title={t('noGrindersTitle')} description={t('grinderBeforeBrew')}
+          to={paths.addGrinderForBrew} label={t('addGrinder')} icon={<Settings2 size={30} />} t={t} />
+      }
+      return <BrewForm source={brew} intent={route.intent} beans={beans} grinders={grinders}
+        onSaved={onStatus} locale={locale} t={t} />
+    }
+    case 'brew-details': {
+      const brew = brews.find((item) => item.id === route.id)
+      if (!brew) return missing()
+      return <BrewDetails brew={brew} bean={beans.find((item) => item.id === brew.beanId)}
+        grinder={grinders.find((item) => item.id === brew.grinderId)} locale={locale} t={t} />
+    }
+    case 'settings':
+      return <SettingsScreen preferences={preferences} onChange={onPreferences} onStatus={onStatus} t={t} />
+    case 'missing':
+      return missing()
+  }
+}
+
+function BrewPrerequisite({ title, description, label, to, icon, t }: {
+  title: string; description: string; label: string; to: string; icon: ReactNode; t: Translate
+}) {
+  return (
+    <div className="page-stack narrow-page">
+      <PageHeading title={t('newBrew')} />
+      <EmptyState title={title} description={description} icon={icon} action={(
+        <a href={to} className="button button-primary"><Plus size={18} aria-hidden="true" />{label}</a>
+      )} />
+    </div>
+  )
+}

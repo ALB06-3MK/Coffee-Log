@@ -44,17 +44,35 @@ Persist these shapes in `src/models.ts`. IDs are strings and timestamps are ISO 
 - Use a versioned JSON file, validate record shapes and references before restoring, and replace the local database only after explicit confirmation. IndexedDB data belongs to the current browser profile and origin.
 - Use CSS logical properties and a two-dictionary translation function with English fallback. Bundle visual assets locally and precache the app shell for offline use after the initial online visit. See [UI rules](docs/ui-rules.md).
 - Use a static deployment with HTTPS. Keep repository setup portable and put optional migration drafts in documentation.
+- Use hash-based navigation so deep links work on static hosts and offline without rewrite rules.
+
+## Implementation map
+
+| Area | Source |
+| --- | --- |
+| Coffee configuration and pure calculations | `src/config.ts`, `src/coffee.ts` |
+| Persistent schemas, backup validation, and IndexedDB transactions | `src/models.ts`, `src/backup.ts`, `src/db.ts` |
+| App navigation, shared controls, translations, and theme | `src/app.tsx`, `src/routes.ts`, `src/components.tsx`, `src/i18n.ts`, `src/styles.css` |
+| History, brew entry, collections, and settings | `src/screens/` |
+| Manifest, service worker, and local image assets | `vite.config.ts`, `public/` |
+
+For a future schema change, version IndexedDB and the JSON format independently. Preserve v1 restore compatibility or add an explicit migration before accepting a newer format.
 
 ## Current status
 
-- Setup milestone complete. The project scope and conventions are documented. Application code, dependencies, and verification are pending.
+- Phase 1 functionality is implemented with a dependency lockfile. Start with `npm ci` and `npm run dev`.
+- Beans and grinders support creation and editing. The journal supports hot and iced V60, espresso, bilingual tasting chips, ratings, history filters, detail, edit, and repeat.
+- The production app includes an Arabic install manifest and local fonts, images, and icons in the service worker cache. Settings contains persisted language and theme choices and a validated, atomic backup restore.
+- Typecheck, lint, 24 unit tests, and the production build pass. Edge browser checks cover RTL desktop and mobile, both brew methods, photos, filter and edit flows, confirmation and restore, and offline reload.
+- README and the Claude Code migration note are the remaining handoff work.
 
 ## Next steps
 
-1. Create the Vite package, schemas, coffee logic, database and tests.
-2. Build the Arabic-first application and PWA assets, then verify the critical paths.
-3. Complete the README and migration note and run the final quality checks.
+1. Document the verified run, test, preview, and deploy steps in the README.
+2. Add the Claude Code migration note with review-only drafts, then verify the documentation against `package.json`.
+3. Start Phase 2 with the reference-bean pilot outlined above when that phase is authorized.
 
-## Changelog
+## CHANGELOG
 
+- 2026-11-21 — Milestone 1. Implemented the Phase 1 journal, Arabic-first UI, local backup and restore, and installable offline build. Verified unit tests and Edge desktop and mobile flows.
 - 2026-11-21 — Milestone 0. Defined the Phase 1 scope, later phases, data shapes, domain decisions, UI rules, and feature workflow.
