@@ -10,6 +10,7 @@ import { readJournal, updatePreferences } from './db'
 import { translations } from './i18n'
 import type { Message, Translate } from './i18n'
 import type { Locale, Preferences, ReferenceBean } from './models'
+import { watchPwaUpdates } from './pwa-updates'
 import { loadReferenceBeans } from './reference-beans'
 import { activePage, paths, useRoute } from './routes'
 import { BrewForm } from './screens/brew-form'
@@ -101,10 +102,13 @@ export function App() {
   const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark)
   const [filters, setFilters] = useState<HistoryFilters>(emptyHistoryFilters)
   const [status, setStatus] = useState<{ message: Message }>()
+  const [updateReady, setUpdateReady] = useState(false)
   const [references, setReferences] = useState<ReferenceBean[]>()
   const needsReferences = route.page === 'bean-form' || route.page === 'brew-form'
   const mainRef = useRef<HTMLElement>(null)
   const ready = journal !== undefined
+
+  useEffect(() => watchPwaUpdates(() => setUpdateReady(true)), [])
 
   useEffect(() => {
     if (!needsReferences || references) return
@@ -175,6 +179,13 @@ export function App() {
       </header>
 
       <main className="app-main" ref={mainRef} id="main-content" tabIndex={-1}>
+        {updateReady && (
+          <div className="panel mb-4 flex flex-wrap items-center justify-between gap-3 p-3">
+            <p role="status">{t('updateReady')}</p>
+            <button type="button" className="button button-secondary"
+              onClick={() => window.location.reload()}>{t('reloadApp')}</button>
+          </div>
+        )}
         {journal === undefined ? <p role="status" className="loading">{t('loading')}</p> : journal === null ? (
           <>
             <PageHeading title={t('appName')} />

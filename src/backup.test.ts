@@ -52,6 +52,10 @@ describe('backup validation', () => {
     expect(parseBackup(JSON.stringify(example))).toEqual(example)
   })
 
+  it.each(['{', '{"version":1}'])('rejects corrupt or incomplete JSON (%s)', (json) => {
+    expect(() => parseBackup(json)).toThrow()
+  })
+
   it('rejects an unknown backup version', () => {
     expect(() => parseBackup(JSON.stringify({ ...example, version: 2 }))).toThrow()
   })

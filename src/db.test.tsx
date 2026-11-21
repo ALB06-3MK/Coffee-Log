@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { parseBackup } from './backup'
 import { db, readJournal, restoreBackup } from './db'
 import { translations } from './i18n'
-import type { Backup, Brew } from './models'
+import type { Backup, Bean, Brew, Grinder, Preferences } from './models'
 import { emptyHistoryFilters, HistoryScreen } from './screens/history'
 
 const early = '2026-11-21T10:00:00Z'
@@ -37,7 +38,8 @@ const backup: Backup = {
     process: 'washed',
     roast: 'light',
     freshness: { kind: 'precise', roastedOn: '2026-11-14' },
-    bagTags: [],
+    bagTags: ['berry'],
+    photo: 'data:image/jpeg;base64,Zm9v',
     createdAt: early,
     updatedAt: early,
   }],
@@ -85,4 +87,38 @@ describe('backup and brew history', () => {
     expect(html).toContain('href="#/brew/later/repeat"')
     expect(html).not.toContain('href="#/brew/earlier/repeat"')
   })
+})
+
+it('opens a populated v1 journal with a test-only schema upgrade and preserves its data', async () => {
+  const legacy = { ...backup, brews: backup.brews.map((item) => ({ ...item, notes: 'Saved recipe' })) }
+  await restoreBackup(legacy)
+  expect(db.verno).toBe(1)
+  db.close()
+
+  const upgraded = new Dexie(db.name)
+  upgraded.version(1).stores({
+    beans: 'id, createdAt',
+    grinders: 'id, name',
+    brews: 'id, brewedAt, beanId, method, rating',
+    preferences: 'id',
+  })
+  upgraded.version(2).stores({
+    brews: 'id, brewedAt, beanId, method, rating, grinderId',
+  }).upgrade((transaction) => (
+    transaction.table<Brew, string>('brews').toCollection().modify((item) => {
+      item.brewedAt = new Date(item.brewedAt).toISOString()
+    })
+  ))
+
+  try {
+    await upgraded.open()
+    expect(upgraded.verno).toBe(2)
+    expect(await upgraded.table<Brew, string>('brews').where('grinderId').equals('c40').toArray())
+      .toEqual(legacy.brews.map((item) => ({ ...item, brewedAt: new Date(item.brewedAt).toISOString() })))
+    expect(await upgraded.table<Bean, string>('beans').toArray()).toEqual(legacy.beans)
+    expect(await upgraded.table<Grinder, string>('grinders').toArray()).toEqual(legacy.grinders)
+    expect(await upgraded.table<Preferences, string>('preferences').get('app')).toEqual(legacy.preferences)
+  } finally {
+    upgraded.close()
+  }
 })

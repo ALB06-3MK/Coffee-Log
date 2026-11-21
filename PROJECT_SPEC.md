@@ -45,7 +45,7 @@ Persist these shapes in `src/models.ts`. IDs are strings and timestamps are ISO 
 - Beans and grinders must exist before a brew is saved. Grinders ship with editable names and blank default settings because grind values vary. Start the history and bean collection empty.
 - Use a versioned JSON file, validate record shapes and references before restoring, and replace the local database only after explicit confirmation. IndexedDB data belongs to the current browser profile and origin.
 - Use CSS logical properties and a two-dictionary translation function with English fallback. Bundle visual assets locally and precache the app shell for offline use after the initial online visit. See [UI rules](docs/ui-rules.md).
-- Use a static deployment with HTTPS. Keep repository setup portable and put optional migration drafts in documentation.
+- Use a static deployment with HTTPS. Notify open tabs when an update has activated and let users reload after saving any draft. Keep repository setup portable and put optional migration drafts in documentation.
 - Use hash-based navigation so deep links work on static hosts and offline without rewrite rules.
 - Preview and build use the checked-in reference asset. The site reads it on bean and brew forms and never uses the Python collector at runtime.
 - Rank personal recipes by rating and then by date. Link a roaster recipe to the explicitly selected listing using the optional bean source URL. Keeping this field optional preserves compatibility with older v1 backups.
@@ -62,7 +62,7 @@ Persist these shapes in `src/models.ts`. IDs are strings and timestamps are ISO 
 | Reference catalog refresh, validation, and autocomplete | `scripts/build_reference.py`, `docs/reference-data.md`, `public/reference-beans.json`, `src/reference-beans.ts` |
 | Best Recipe and history comparison | `src/brew-recipe.ts`, `src/screens/best-recipe.tsx`, `src/brew-comparison.ts`, `src/screens/history.tsx` |
 
-For a future schema change, version IndexedDB and the JSON format independently. Preserve v1 restore compatibility or add an explicit migration before accepting a newer format. Normalize imported UTC timestamps to milliseconds and order brew history chronologically.
+For a future schema change, version IndexedDB and the JSON format independently. Preserve v1 restore compatibility or add an explicit migration before accepting a newer format. Normalize imported UTC timestamps to milliseconds and order brew history chronologically. See the [database migration instructions](docs/database-migrations.md) for the tested upgrade path.
 
 ## Current status
 
@@ -72,17 +72,21 @@ For a future schema change, version IndexedDB and the JSON format independently.
 - The offline reference snapshot contains 24 entries, split evenly between the two stores. See [reference-data instructions](docs/reference-data.md) for policy review, regeneration, and Python tests. No sampled listing exposed qualifying numeric brew measurements. Best Recipe therefore shows personal brews for the shipped catalog.
 - Both local recipe shortcuts and the autocomplete work offline once the production service worker has activated. Edge checks covered editable autofill, ranked recipes, repeat and comparison, offline suggestions, and the source-link branch with a numeric recipe fixture.
 - Catalog switches preserve manual fact edits. New brew temperature follows the final bean roast. Restores normalize UTC timestamps to milliseconds, and History and Repeat Last Brew use chronological order. The collector accepts the Arabic espresso heading and decimal measurements.
+- IndexedDB remains at version 1, with a tested example of upgrading a populated journal. Mobile Edge verified that malformed, incomplete, and wrong-version backups show an error and preserve local data.
+- Open tabs check for a PWA update when online and visible and offer reload after a new worker takes control. The production update test preserved a draft until reload and then loaded the new page offline. See [REVIEW.md](REVIEW.md).
+- Typecheck, lint, 44 Vitest tests, nine Python tests, and the production build pass.
 - The [README](README.md) documents local setup, offline preview, and HTTPS deployment to Netlify or Vercel. The [Claude Code migration note](docs/CLAUDE_CODE_MIGRATION.md) contains the first-session checklist and review-only settings and skill drafts.
 - The production build was verified locally in Edge. Installation from a live HTTPS deployment and device-specific browser behavior can be checked after choosing a host.
 
 ## Next steps
 
 1. For a fresh checkout or agent handoff, read `AGENTS.md` and this spec, install dependencies, and rerun typecheck, lint, tests, and build.
-2. When refreshing the reference snapshot, review both stores' current policies and verify the generated diff. Preserve existing local brews, photos, and v1 backups.
+2. For schema changes, follow the [tested upgrade path](docs/database-migrations.md) and preserve v1 JSON restore compatibility. When refreshing the reference snapshot, review both stores' current policies and verify the generated diff. Preserve existing local brews, photos, and v1 backups.
 3. The next individual brewing tools are configurable timers and recipe sharing. Phase 3 trends and community features remain planned.
 
 ## CHANGELOG
 
+- 2026-11-21 — Milestone 5. Documented and tested a Dexie upgrade, verified backup rejection in the app, and added a reload prompt to recover stale open tabs after service worker updates. Recorded the checks in REVIEW.md.
 - 2026-11-21 — Milestone 4. Fixed stale catalog facts during bean entry, mixed-precision restore timestamps and brew ordering, and Arabic espresso recipe parsing. Added regressions for all three fixes.
 - 2026-11-21 — Milestone 3. Added the factual catalog generator and offline reference snapshot, editable bean autocomplete, ranked personal recipes, linked numeric roaster recipes when present, and History shortcuts for repeat and comparison.
 - 2026-11-21 — Milestone 2. Finalized local run and deployment documentation, added the reviewed-for-syntax migration drafts, and verified that recipe measurements remain editable outside suggested ranges.
