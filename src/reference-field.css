@@ -1,0 +1,35 @@
+.reference-field {
+  position: relative;
+  min-width: 0;
+}
+
+.reference-options {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 0.25rem);
+  max-height: 15rem;
+  overflow: auto;
+  padding: 0.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.7rem;
+  background: var(--paper);
+  box-shadow: 0 5px 14px #120a0926;
+}
+
+.reference-options button {
+  display: grid;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.4rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.reference-options button:hover, .reference-options button:focus-visible {
+  background: var(--accent-pale);
+  outline-offset: -2px;
+}
+
+.reference-options span { color: var(--muted); font-size: 0.9rem; }

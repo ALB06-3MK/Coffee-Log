@@ -7,6 +7,7 @@ The app is mobile-first and stores data on the device with JSON backup and resto
 
 - Read [PROJECT_SPEC.md](PROJECT_SPEC.md) before working. It holds the full scope, status, next steps, and changelog.
 - Follow [coffee domain rules](docs/domain-rules.md), [UI rules](docs/ui-rules.md), and the [feature workflow](docs/workflow.md).
+- Follow the [reference-data instructions](docs/reference-data.md) when refreshing the checked-in catalog.
 
 ## Stack and commands
 

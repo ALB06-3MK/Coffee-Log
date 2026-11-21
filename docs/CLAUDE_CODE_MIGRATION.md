@@ -6,6 +6,8 @@
 2. Ask it to read `AGENTS.md` and `PROJECT_SPEC.md` and summarize the current status, the next milestone, and any unresolved checks.
 3. Run `npm ci` on a fresh checkout. Then run `npm run typecheck`, `npm run lint`, `npm run test`, and `npm run build`. Compare the results with the spec before making changes.
 
+The build uses the committed reference catalog. For catalog changes, use the separate [Python refresh and test commands](reference-data.md) after reviewing the store policies. The npm scripts and draft hook are unchanged.
+
 Claude Code v2.1.277 and later can load `AGENTS.md` by default if there is no applicable `CLAUDE.md` or `CLAUDE.local.md` in the working directory or its parents. Read the file explicitly if your version or settings skip it. If you later add a root `CLAUDE.md`, put `@AGENTS.md` on its own line to import the shared instructions. [Claude Code project instructions](https://code.claude.com/docs/en/memory#when-claude-code-reads-agentsmd)
 
 ## `.claude/settings.json` — draft, review before use

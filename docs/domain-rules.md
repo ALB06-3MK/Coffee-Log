@@ -59,3 +59,10 @@ Show the labeled range by the editable temperature field. For a fresh draft, use
 | Other · أخرى | Tea-like · شبيه بالشاي, Earthy · ترابي, Roasted · محمّص |
 
 Ratings are optional integers from 1 to 5. History's rating filter matches the selected number exactly.
+
+## Reference beans and recipe shortcuts
+
+- Suggestions prefill the available bean facts and preserve manual editing. Use the roast date from the actual bag for freshness.
+- Best Recipe uses rated brews for the selected bean. Higher ratings come first, with the newest brew first among ties.
+- A roaster recipe appears separately when the linked reference bean has explicitly published numeric measurements. Link to the product listing.
+- Repeat Last Brew starts a new draft from the most recent saved brew. Compare Two Brews starts with the latest two and accepts any two distinct saved brews, even when history filters are active.

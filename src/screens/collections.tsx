@@ -11,8 +11,10 @@ import { saveBean, saveGrinder } from '../db'
 import { formatDate } from '../i18n'
 import type { Message, Translate } from '../i18n'
 import { beanSchema, grinderSchema } from '../models'
-import type { Bean, FlavorTag, Grinder, Locale, QuickFreshness, RoastLevel } from '../models'
+import type { Bean, FlavorTag, Grinder, Locale, QuickFreshness, ReferenceBean, RoastLevel } from '../models'
 import { readBagPhoto } from '../photo'
+import type { ReferenceField } from '../reference-beans'
+import { ReferenceBeanField } from '../reference-field'
 import { navigate, paths } from '../routes'
 
 export function BeansScreen({ beans, locale, t }: {
@@ -71,8 +73,9 @@ const beanFields = [
 
 const quickLabels = { fresh: 'quickFresh', medium: 'quickMedium', old: 'quickOld' } as const
 
-export function BeanForm({ source, next, onSaved, locale, t }: {
-  source?: Bean; next: string; onSaved: (message: Message) => void; locale: Locale; t: Translate
+export function BeanForm({ source, references, next, onSaved, locale, t }: {
+  source?: Bean; references: readonly ReferenceBean[]; next: string
+  onSaved: (message: Message) => void; locale: Locale; t: Translate
 }) {
   const [previous] = useState(source)
   const [details, setDetails] = useState({
@@ -85,6 +88,7 @@ export function BeanForm({ source, next, onSaved, locale, t }: {
     roaster: previous?.roaster ?? '',
   })
   const [roast, setRoast] = useState<RoastLevel | ''>(previous?.roast ?? '')
+  const [referenceSource, setReferenceSource] = useState(previous?.referenceSource)
   const [kind, setKind] = useState<Bean['freshness']['kind']>(previous?.freshness.kind ?? 'quick')
   const [quick, setQuick] = useState<QuickFreshness | ''>(
     previous?.freshness.kind === 'quick' ? previous.freshness.level : '',
@@ -101,6 +105,24 @@ export function BeanForm({ source, next, onSaved, locale, t }: {
   const [saving, setSaving] = useState(false)
   const preciseLevel = roastFreshness(roastedOn)
   const optional = ' · ' + t('optional')
+
+  function changeReferenceField(field: ReferenceField, value: string) {
+    setDetails((current) => ({ ...current, [field]: value }))
+    setReferenceSource(undefined)
+  }
+
+  function chooseReference(bean: ReferenceBean) {
+    setDetails((current) => ({
+      ...current,
+      name: bean.name,
+      origin: bean.origin,
+      roaster: bean.roaster,
+      variety: bean.variety ?? current.variety,
+      process: bean.process ?? current.process,
+    }))
+    if (bean.roast) setRoast(bean.roast)
+    setReferenceSource(bean.sourceUrl)
+  }
 
   async function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -129,6 +151,7 @@ export function BeanForm({ source, next, onSaved, locale, t }: {
       roast,
       body: details.body.trim() || undefined,
       roaster: details.roaster.trim() || undefined,
+      referenceSource,
       bagTags: tags,
       freshness: kind === 'quick' ? { kind, level: quick } : { kind, roastedOn },
       photo,
@@ -165,7 +188,11 @@ export function BeanForm({ source, next, onSaved, locale, t }: {
         <FormErrors errors={errors} t={t} />
         <Section title={t('beanInfo')} icon={<BeanIcon size={20} />}>
           <div className="fields-grid">
-            {beanFields.map(([key, label]) => (
+            {beanFields.map(([key, label]) => key === 'name' || key === 'origin' ? (
+              <ReferenceBeanField key={key} field={key} label={t(label)} suggestionLabel={t('referenceSuggestions')}
+                required value={details[key]} references={references} onPick={chooseReference}
+                onChange={(value) => changeReferenceField(key, value)} />
+            ) : (
               <InputField key={key} label={t(label)} dir="auto" required value={details[key]}
                 onChange={(event) => setDetails({ ...details, [key]: event.target.value })} />
             ))}
@@ -174,8 +201,9 @@ export function BeanForm({ source, next, onSaved, locale, t }: {
               <option value="">{t('chooseRoast')}</option>
               {roastLevels.map((level) => <option key={level} value={level}>{t(level)}</option>)}
             </SelectField>
-            <InputField label={t('roaster') + optional} dir="auto" value={details.roaster}
-              onChange={(event) => setDetails({ ...details, roaster: event.target.value })} />
+            <ReferenceBeanField field="roaster" label={t('roaster') + optional} suggestionLabel={t('referenceSuggestions')}
+              value={details.roaster} references={references} onPick={chooseReference}
+              onChange={(value) => changeReferenceField('roaster', value)} />
             <InputField label={t('body') + optional} dir="auto" value={details.body}
               onChange={(event) => setDetails({ ...details, body: event.target.value })} />
           </div>

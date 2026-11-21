@@ -22,6 +22,33 @@ export type Locale = (typeof locales)[number]
 export type Theme = (typeof themes)[number]
 
 const requiredText = z.string().trim().min(1)
+const sourceUrl = z.url({ protocol: /^https?$/ })
+const positiveNumber = z.number().positive()
+const referenceRecipe = z.object({
+  method: z.enum(brewMethods),
+  doseG: positiveNumber.optional(),
+  hotWaterMl: positiveNumber.optional(),
+  iceG: positiveNumber.optional(),
+  yieldG: positiveNumber.optional(),
+  temperatureC: positiveNumber.optional(),
+  timeSec: positiveNumber.optional(),
+  poursMl: z.array(positiveNumber).min(1).max(coffee.v60.maxPours).optional(),
+}).refine((recipe) => Object.entries(recipe).some(([field, value]) => field !== 'method' && value !== undefined))
+
+export const referenceBeansSchema = z.array(z.object({
+  name: requiredText,
+  roaster: requiredText,
+  origin: requiredText,
+  variety: requiredText.optional(),
+  process: requiredText.optional(),
+  roast: z.enum(roastLevels).optional(),
+  roastedOn: z.iso.date().optional(),
+  sourceUrl,
+  recipe: referenceRecipe.optional(),
+}))
+
+export type ReferenceBean = z.infer<typeof referenceBeansSchema>[number]
+
 const tags = z.array(z.enum(flavorGroups.flatMap<FlavorTag>((group) => group.tags)))
   .refine((values) => new Set(values).size === values.length)
 const entity = {
@@ -45,6 +72,7 @@ export const beanSchema = z.object({
   roast: z.enum(roastLevels),
   body: z.string().optional(),
   roaster: z.string().optional(),
+  referenceSource: sourceUrl.optional(),
   bagTags: tags,
   photo: z.string().regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/).optional(),
   freshness,

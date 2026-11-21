@@ -1,11 +1,16 @@
-import { CalendarDays, Coffee, GlassWater, ListFilter, NotebookPen, Pencil, Plus, RotateCcw } from 'lucide-react'
-import { brewRatio, localDate, v60WaterTotal } from '../coffee'
+import { CalendarDays, Coffee, Columns2, GlassWater, ListFilter, NotebookPen, Pencil, Plus, RotateCcw } from 'lucide-react'
+import { useId, useState } from 'react'
+import type { ReactNode } from 'react'
+import { comparisonPair } from '../brew-comparison'
+import { savedBrewRatio } from '../brew-recipe'
+import { localDate } from '../coffee'
 import { EmptyState, FlavorBadges, PageHeading, RatingBadge, Section, SelectField } from '../components'
 import { brewMethods, ratings } from '../config'
 import { formatDate, formatTime } from '../i18n'
-import type { Translate } from '../i18n'
+import type { Message, Translate } from '../i18n'
 import type { Bean, Brew, BrewMethod, Grinder, Locale } from '../models'
 import { paths } from '../routes'
+import '../brew-comparison.css'
 
 export type HistoryFilters = { beanId: string; method: BrewMethod | ''; rating: number | '' }
 export const emptyHistoryFilters: HistoryFilters = { beanId: '', method: '', rating: '' }
@@ -15,8 +20,7 @@ function methodLabel(brew: Brew, t: Translate) {
 }
 
 function ratioFor(brew: Brew) {
-  const output = brew.method === 'espresso' ? brew.yieldG : v60WaterTotal(brew.hotWaterMl, brew.iceG)
-  return brewRatio(brew.doseG, output) ?? '—'
+  return savedBrewRatio(brew) ?? '—'
 }
 
 export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
@@ -27,6 +31,11 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
   locale: Locale
   t: Translate
 }) {
+  const [compareOpen, setCompareOpen] = useState(false)
+  const comparisonId = useId()
+  const latestBrew = brews[0]
+  const canCompare = brews.length >= 2
+  const showComparison = compareOpen && canCompare
   const beanNames = new Map(beans.map((bean) => [bean.id, bean.name]))
   const beanId = beanNames.has(filters.beanId) ? filters.beanId : ''
   const filtered = brews.filter((brew) =>
@@ -55,6 +64,25 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
           </a>
         </div>
       </section>
+
+      <div className="history-shortcuts">
+        {latestBrew ? (
+          <a className="button button-secondary" href={paths.repeatBrew(latestBrew.id)}>
+            <RotateCcw size={17} aria-hidden="true" />{t('repeatLastBrew')}
+          </a>
+        ) : (
+          <button type="button" className="button button-secondary" disabled>
+            <RotateCcw size={17} aria-hidden="true" />{t('repeatLastBrew')}
+          </button>
+        )}
+        <button type="button" className="button button-secondary" disabled={!canCompare} aria-expanded={showComparison}
+          aria-controls={comparisonId} onClick={() => setCompareOpen((open) => !open)}>
+          <Columns2 size={17} aria-hidden="true" />{t('compareBrews')}
+        </button>
+      </div>
+      <div id={comparisonId} hidden={!showComparison}>
+        {showComparison && <BrewComparison brews={brews} beanNames={beanNames} locale={locale} t={t} />}
+      </div>
 
       <section className="history-list" aria-labelledby="brew-log-title">
         <div className="history-list-heading">
@@ -127,6 +155,88 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
 
 function UnitValue({ value, unit }: { value: string | number; unit?: string }) {
   return <bdi dir="ltr">{value}{unit && ' ' + unit}</bdi>
+}
+
+type ComparisonRow = [Message, (brew: Brew) => ReactNode]
+
+function comparisonRows(brews: readonly Brew[], t: Translate): ComparisonRow[] {
+  const rows: ComparisonRow[] = [
+    ['method', (brew) => <bdi>{methodLabel(brew, t)}</bdi>],
+    ['grindSetting', (brew) => <bdi>{brew.grindSetting}</bdi>],
+    ['dose', (brew) => <UnitValue value={brew.doseG} unit={t('grams')} />],
+    ['ratio', (brew) => <UnitValue value={ratioFor(brew)} />],
+    ['temp', (brew) => <UnitValue value={brew.temperatureC} unit={t('celsius')} />],
+    ['elapsed', (brew) => <UnitValue value={brew.timeSec} unit={t('seconds')} />],
+    ['rating', (brew) => brew.rating === undefined
+      ? t('unrated')
+      : <UnitValue value={brew.rating + ' / ' + ratings.length} />],
+  ]
+  if (brews.some((brew) => brew.method === 'v60')) {
+    rows.push(
+      ['hotWater', (brew) => brew.method === 'v60'
+        ? <UnitValue value={brew.hotWaterMl} unit={t('milliliters')} /> : '—'],
+      ['pours', (brew) => brew.method === 'v60'
+        ? <UnitValue value={brew.poursMl.join(' + ')} unit={t('milliliters')} /> : '—'],
+    )
+  }
+  if (brews.some((brew) => brew.method === 'v60' && brew.mode === 'iced')) {
+    rows.push(['ice', (brew) => brew.method === 'v60'
+      ? <UnitValue value={brew.iceG} unit={t('grams')} /> : '—'])
+  }
+  if (brews.some((brew) => brew.method === 'espresso')) {
+    rows.push(['yieldOut', (brew) => brew.method === 'espresso'
+      ? <UnitValue value={brew.yieldG} unit={t('grams')} /> : '—'])
+  }
+  return rows
+}
+
+function BrewComparison({ brews, beanNames, locale, t }: {
+  brews: Brew[]; beanNames: ReadonlyMap<string, string>; locale: Locale; t: Translate
+}) {
+  const [firstId, setFirstId] = useState(brews[0]?.id ?? '')
+  const [secondId, setSecondId] = useState(brews[1]?.id ?? '')
+  const pair = comparisonPair(brews, firstId, secondId)
+  if (!pair) return null
+  const [first, second] = pair
+  const options = brews.map((brew) => ({
+    id: brew.id,
+    label: [
+      beanNames.get(brew.beanId) ?? t('missingRecord'),
+      methodLabel(brew, t),
+      formatDate(brew.brewedAt, locale, { dateStyle: 'medium', timeStyle: 'medium' }),
+    ].join(' · '),
+  }))
+
+  return (
+    <Section title={t('compareBrews')}>
+      <div className="comparison-pickers">
+        <SelectField label={t('compareFirstBrew')} value={first.id} onChange={(event) => setFirstId(event.target.value)}>
+          {options.map(({ id, label }) => <option key={id} value={id} disabled={id === second.id}>{label}</option>)}
+        </SelectField>
+        <SelectField label={t('compareSecondBrew')} value={second.id} onChange={(event) => setSecondId(event.target.value)}>
+          {options.map(({ id, label }) => <option key={id} value={id} disabled={id === first.id}>{label}</option>)}
+        </SelectField>
+      </div>
+      <table className="comparison-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('compareMeasurement')}</th>
+            <th scope="col">{t('compareFirstBrew')}</th>
+            <th scope="col">{t('compareSecondBrew')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {comparisonRows(pair, t).map(([label, value]) => (
+            <tr key={label}>
+              <th scope="row">{t(label)}</th>
+              <td>{value(first)}</td>
+              <td>{value(second)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Section>
+  )
 }
 
 export function BrewDetails({ brew, bean, grinder, locale, t }: {

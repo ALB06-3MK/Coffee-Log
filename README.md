@@ -1,6 +1,6 @@
 # Coffee Log · سجل القهوة
 
-Coffee Log is a mobile-first coffee journal. The Arabic interface reads right to left, and Settings offers English and system, light, and dark themes. Record beans and bag photos, keep grinder settings, and log hot or iced V60 and espresso with live ratios, flavor chips, notes, and ratings. History lets you filter, edit, and repeat a brew.
+Coffee Log is a mobile-first coffee journal. The Arabic interface reads right to left, and Settings offers English and system, light, and dark themes. Record beans and bag photos, keep grinder settings, and log hot or iced V60 and espresso with live ratios, flavor chips, notes, and ratings. Find your highest-rated recipes when choosing a bean. In History you can filter, edit, repeat, and compare brews.
 
 ## Run locally
 
@@ -41,6 +41,8 @@ Host the app at the root of an HTTPS site. Navigation uses URL fragments, so no 
 ## Continue development
 
 Read [AGENTS.md](AGENTS.md) and [PROJECT_SPEC.md](PROJECT_SPEC.md) first. The repository docs define the coffee rules, UI conventions, and milestone workflow. The [migration note](docs/CLAUDE_CODE_MIGRATION.md) contains optional Claude Code drafts.
+
+The app uses the checked-in reference snapshot for autocomplete. See [reference data](docs/reference-data.md) to review store policies, refresh the snapshot with Python, and test the generator.
 
 <details>
 <summary>Hero photo source</summary>

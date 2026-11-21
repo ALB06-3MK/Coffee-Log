@@ -9,7 +9,8 @@ import { defaultPreferences } from './config'
 import { readJournal, updatePreferences } from './db'
 import { translations } from './i18n'
 import type { Message, Translate } from './i18n'
-import type { Locale, Preferences } from './models'
+import type { Locale, Preferences, ReferenceBean } from './models'
+import { loadReferenceBeans } from './reference-beans'
 import { activePage, paths, useRoute } from './routes'
 import { BrewForm } from './screens/brew-form'
 import { BeanForm, BeansScreen, GrinderForm, GrindersScreen } from './screens/collections'
@@ -100,8 +101,21 @@ export function App() {
   const dark = preferences.theme === 'dark' || (preferences.theme === 'system' && systemDark)
   const [filters, setFilters] = useState<HistoryFilters>(emptyHistoryFilters)
   const [status, setStatus] = useState<{ message: Message }>()
+  const [references, setReferences] = useState<ReferenceBean[]>()
+  const needsReferences = route.page === 'bean-form' || route.page === 'brew-form'
   const mainRef = useRef<HTMLElement>(null)
   const ready = journal !== undefined
+
+  useEffect(() => {
+    if (!needsReferences || references) return
+    const request = new AbortController()
+    loadReferenceBeans(request.signal).then((catalog) => {
+      if (!request.signal.aborted) setReferences(catalog)
+    }).catch(() => {
+      if (!request.signal.aborted) setReferences([])
+    })
+    return () => request.abort()
+  }, [needsReferences, references])
 
   useEffect(() => {
     document.documentElement.lang = preferences.locale
@@ -169,7 +183,7 @@ export function App() {
                 onClick={() => window.location.reload()}>{t('retry')}</button>} />
           </>
         ) : (
-          <JournalScreen key={hash} route={route} journal={journal} filters={filters}
+          <JournalScreen key={hash} route={route} journal={journal} filters={filters} references={references ?? []}
             onFilters={setFilters} onStatus={notify} onPreferences={(change) => void changePreferences(change)} t={t} />
         )}
       </main>
@@ -179,10 +193,11 @@ export function App() {
   )
 }
 
-function JournalScreen({ route, journal, filters, onFilters, onStatus, onPreferences, t }: {
+function JournalScreen({ route, journal, filters, references, onFilters, onStatus, onPreferences, t }: {
   route: ReturnType<typeof useRoute>['route']
   journal: Awaited<ReturnType<typeof readJournal>>
   filters: HistoryFilters
+  references: readonly ReferenceBean[]
   onFilters: (filters: HistoryFilters) => void
   onStatus: (message: Message) => void
   onPreferences: (change: Partial<Omit<Preferences, 'id'>>) => void
@@ -205,7 +220,7 @@ function JournalScreen({ route, journal, filters, onFilters, onStatus, onPrefere
     case 'bean-form': {
       const bean = beans.find((item) => item.id === route.id)
       if (route.id && !bean) return missing()
-      return <BeanForm source={bean} next={route.next === 'brew' ? paths.newBrew : paths.beans}
+      return <BeanForm source={bean} references={references} next={route.next === 'brew' ? paths.newBrew : paths.beans}
         onSaved={onStatus} locale={locale} t={t} />
     }
     case 'grinders':
@@ -227,7 +242,7 @@ function JournalScreen({ route, journal, filters, onFilters, onStatus, onPrefere
         return <BrewPrerequisite title={t('noGrindersTitle')} description={t('grinderBeforeBrew')}
           to={paths.addGrinderForBrew} label={t('addGrinder')} icon={<Settings2 size={30} />} t={t} />
       }
-      return <BrewForm source={brew} intent={route.intent} beans={beans} grinders={grinders}
+      return <BrewForm source={brew} intent={route.intent} beans={beans} grinders={grinders} brews={brews} references={references}
         onSaved={onStatus} locale={locale} t={t} />
     }
     case 'brew-details': {

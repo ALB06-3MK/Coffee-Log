@@ -15,8 +15,9 @@ import { coffee } from '../config'
 import { saveBrew } from '../db'
 import type { Message, Translate } from '../i18n'
 import { brewSchema } from '../models'
-import type { Bean, Brew, BrewMethod, BrewMode, FlavorTag, Grinder, Locale } from '../models'
+import type { Bean, Brew, BrewMethod, BrewMode, FlavorTag, Grinder, Locale, ReferenceBean } from '../models'
 import { navigate, paths } from '../routes'
+import { BestRecipe } from './best-recipe'
 
 type BrewIntent = 'new' | 'edit' | 'repeat'
 type V60Brew = Extract<Brew, { method: 'v60' }>
@@ -46,11 +47,13 @@ const brewIssueLabels = {
   yieldG: 'yieldOut',
 } as const
 
-export function BrewForm({ source, intent, beans, grinders, onSaved, locale, t }: {
+export function BrewForm({ source, intent, beans, grinders, brews, references, onSaved, locale, t }: {
   source?: Brew
   intent: BrewIntent
   beans: Bean[]
   grinders: Grinder[]
+  brews: readonly Brew[]
+  references: readonly ReferenceBean[]
   onSaved: (message: Message) => void
   locale: Locale
   t: Translate
@@ -197,6 +200,10 @@ export function BrewForm({ source, intent, beans, grinders, onSaved, locale, t }
               placeholder={t('settingExample')} onChange={(event) => setGrindSetting(event.target.value)} />
           </div>
         </Section>
+
+        {bean && (
+          <BestRecipe key={bean.id} bean={bean} brews={brews} references={references} locale={locale} t={t} />
+        )}
 
         <Section title={t('measurements')} icon={<Droplets size={20} />}>
           <div className="recipe-readout">

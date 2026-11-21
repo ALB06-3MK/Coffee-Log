@@ -13,9 +13,10 @@ Coffee Log is a mobile-first Arabic coffee journal for daily V60 and espresso br
 
 ## Phase 2 — Individual brewing tools
 
-- Start with a small, attributed reference-bean schema and a read-only catalog prototype. Evaluate [Modern Supply](https://modernsupply.com.sa/) and [WTR](https://wtr.sa/ar) as future references. Resolve data permissions, provenance, and Arabic localization before importing listings.
-- Plan the best-recipe panel based on personal brew history and ratings.
-- Plan configurable brewing timers and recipe sharing.
+- Generate a factual reference snapshot from public [Modern Supply](https://modernsupply.com.sa/) and [WTR](https://wtr.sa/ar) listings in a separate Python task. Check store terms and robots rules first. The app reads only the local JSON asset.
+- Offer roaster, bean name, and origin autocomplete in the bean form. Fill fields from the selected listing and keep them editable.
+- Show the selected bean's rated personal recipes in the brew form. Show attributed roaster measurements when the selected listing provides them.
+- Add Repeat Last Brew and Compare Two Brews to history. Leave brewing timers and recipe sharing for a later milestone.
 
 ## Phase 3 — Trends and community
 
@@ -28,13 +29,14 @@ Persist these shapes in `src/models.ts`. IDs are strings and timestamps are ISO 
 
 | Record | Fields |
 | --- | --- |
-| Bean | ID, name, origin, region, variety, process, light/medium/dark roast, optional body, optional roaster, bag flavor tag IDs, optional image data URL, quick category or precise roast date, created and updated timestamps |
+| Bean | ID, name, origin, region, variety, process, light/medium/dark roast, optional body, optional roaster and reference source URL, bag flavor tag IDs, optional image data URL, quick category or precise roast date, created and updated timestamps |
 | Grinder | ID, name, free-text default setting, created and updated timestamps |
 | Brew | ID, brewed timestamp, updated timestamp, bean ID, grinder ID, grind setting snapshot, dose g, water temperature °C, total seconds, flavor tag IDs, notes, optional integer rating |
 | V60 brew | Common brew fields plus hot/iced mode, hot water ml, ice g, and an ordered list of pour volumes in ml |
 | Espresso brew | Common brew fields plus yield g and whether yield was manually set |
 | Preferences | Singleton ID, Arabic/English locale, system/light/dark theme |
 | Backup v1 | Schema version, export timestamp, all beans, grinders, brews, and preferences |
+| Reference bean | Roaster, name, origin, optional variety, process, roast level and roast date, product source URL, and optional method-specific recipe measurements |
 
 ## Design decisions
 
@@ -45,6 +47,8 @@ Persist these shapes in `src/models.ts`. IDs are strings and timestamps are ISO 
 - Use CSS logical properties and a two-dictionary translation function with English fallback. Bundle visual assets locally and precache the app shell for offline use after the initial online visit. See [UI rules](docs/ui-rules.md).
 - Use a static deployment with HTTPS. Keep repository setup portable and put optional migration drafts in documentation.
 - Use hash-based navigation so deep links work on static hosts and offline without rewrite rules.
+- Preview and build use the checked-in reference asset. The site reads it on bean and brew forms and never uses the Python collector at runtime.
+- Rank personal recipes by rating and then by date. Link a roaster recipe to the explicitly selected listing using the optional bean source URL. Keeping this field optional preserves compatibility with older v1 backups.
 
 ## Implementation map
 
@@ -55,26 +59,31 @@ Persist these shapes in `src/models.ts`. IDs are strings and timestamps are ISO 
 | App navigation, shared controls, translations, and theme | `src/app.tsx`, `src/routes.ts`, `src/components.tsx`, `src/i18n.ts`, `src/styles.css` |
 | History, brew entry, collections, and settings | `src/screens/` |
 | Manifest, service worker, and local image assets | `vite.config.ts`, `public/` |
+| Reference catalog refresh, validation, and autocomplete | `scripts/build_reference.py`, `docs/reference-data.md`, `public/reference-beans.json`, `src/reference-beans.ts` |
+| Best Recipe and history comparison | `src/brew-recipe.ts`, `src/screens/best-recipe.tsx`, `src/brew-comparison.ts`, `src/screens/history.tsx` |
 
 For a future schema change, version IndexedDB and the JSON format independently. Preserve v1 restore compatibility or add an explicit migration before accepting a newer format.
 
 ## Current status
 
-- Phase 1 is complete. The npm lockfile is committed. Use `npm ci` and `npm run dev` from the repository root, or `npm run build` followed by `npm run preview` to test the production PWA.
+- Phases 1 and 2 are complete. Use `npm ci` and `npm run dev` from the repository root, or `npm run build` followed by `npm run preview` to test the production PWA.
 - Beans and grinders support creation and editing. The journal supports hot and iced V60, espresso, bilingual tasting chips, ratings, history filters, detail, edit, and repeat.
 - The production app includes an Arabic install manifest and local fonts, images, and icons in the service worker cache. Settings contains persisted language and theme choices and a validated, atomic backup restore.
-- Typecheck, lint, 24 unit tests, and the production build pass. Edge browser checks cover RTL desktop and mobile, both brew methods, photos, filter and edit flows, confirmation and restore, and offline reload.
+- The offline reference snapshot contains 24 entries, split evenly between the two stores. See [reference-data instructions](docs/reference-data.md) for policy review, regeneration, and Python tests. No sampled listing exposed qualifying numeric brew measurements. Best Recipe therefore shows personal brews for the shipped catalog.
+- Both local recipe shortcuts and the autocomplete work offline once the production service worker has activated. Edge checks covered editable autofill, ranked recipes, repeat and comparison, offline suggestions, and the source-link branch with a numeric recipe fixture.
+- Typecheck, lint, 34 Vitest tests, seven Python tests, and the production build pass.
 - The [README](README.md) documents local setup, offline preview, and HTTPS deployment to Netlify or Vercel. The [Claude Code migration note](docs/CLAUDE_CODE_MIGRATION.md) contains the first-session checklist and review-only settings and skill drafts.
 - The production build was verified locally in Edge. Installation from a live HTTPS deployment and device-specific browser behavior can be checked after choosing a host.
 
 ## Next steps
 
 1. For a fresh checkout or agent handoff, read `AGENTS.md` and this spec, install dependencies, and rerun typecheck, lint, tests, and build.
-2. When Phase 2 starts, confirm reuse terms and provenance for the two candidate stores. Define a minimal reference record and prototype a read-only catalog with a small attributed sample.
-3. Preserve existing local brews, photos, and v1 JSON restore as the reference model evolves.
+2. When refreshing the reference snapshot, review both stores' current policies and verify the generated diff. Preserve existing local brews, photos, and v1 backups.
+3. The next individual brewing tools are configurable timers and recipe sharing. Phase 3 trends and community features remain planned.
 
 ## CHANGELOG
 
+- 2026-11-21 — Milestone 3. Added the factual catalog generator and offline reference snapshot, editable bean autocomplete, ranked personal recipes, linked numeric roaster recipes when present, and History shortcuts for repeat and comparison.
 - 2026-11-21 — Milestone 2. Finalized local run and deployment documentation, added the reviewed-for-syntax migration drafts, and verified that recipe measurements remain editable outside suggested ranges.
 - 2026-11-21 — Milestone 1. Implemented the Phase 1 journal, Arabic-first UI, local backup and restore, and installable offline build. Verified unit tests and Edge desktop and mobile flows.
 - 2026-11-21 — Milestone 0. Defined the Phase 1 scope, later phases, data shapes, domain decisions, UI rules, and feature workflow.

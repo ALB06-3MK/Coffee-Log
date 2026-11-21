@@ -31,7 +31,7 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         skipWaiting: true,
-        globPatterns: ['**/*.{js,css,html,png,jpg,woff2,woff,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,woff2,woff,webmanifest}', 'reference-beans.json'],
       },
     }),
   ],
