@@ -33,9 +33,10 @@ export async function readJournal() {
     const [beans, grinders, brews, preferences] = await Promise.all([
       db.beans.orderBy('createdAt').reverse().toArray(),
       db.grinders.orderBy('name').toArray(),
-      db.brews.orderBy('brewedAt').reverse().toArray(),
+      db.brews.toArray(),
       db.preferences.get('app'),
     ])
+    brews.sort((first, second) => Date.parse(second.brewedAt) - Date.parse(first.brewedAt))
     return { beans, grinders, brews, preferences: preferences ?? defaultPreferences }
   })
 }

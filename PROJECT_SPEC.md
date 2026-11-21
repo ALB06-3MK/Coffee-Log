@@ -14,7 +14,7 @@ Coffee Log is a mobile-first Arabic coffee journal for daily V60 and espresso br
 ## Phase 2 — Individual brewing tools
 
 - Generate a factual reference snapshot from public [Modern Supply](https://modernsupply.com.sa/) and [WTR](https://wtr.sa/ar) listings in a separate Python task. Check store terms and robots rules first. The app reads only the local JSON asset.
-- Offer roaster, bean name, and origin autocomplete in the bean form. Fill fields from the selected listing and keep them editable.
+- Offer roaster, bean name, and origin autocomplete in the bean form. Fill fields from the selected listing, clear stale catalog facts when switching listings, and preserve manual fact edits.
 - Show the selected bean's rated personal recipes in the brew form. Show attributed roaster measurements when the selected listing provides them.
 - Add Repeat Last Brew and Compare Two Brews to history. Leave brewing timers and recipe sharing for a later milestone.
 
@@ -62,7 +62,7 @@ Persist these shapes in `src/models.ts`. IDs are strings and timestamps are ISO 
 | Reference catalog refresh, validation, and autocomplete | `scripts/build_reference.py`, `docs/reference-data.md`, `public/reference-beans.json`, `src/reference-beans.ts` |
 | Best Recipe and history comparison | `src/brew-recipe.ts`, `src/screens/best-recipe.tsx`, `src/brew-comparison.ts`, `src/screens/history.tsx` |
 
-For a future schema change, version IndexedDB and the JSON format independently. Preserve v1 restore compatibility or add an explicit migration before accepting a newer format.
+For a future schema change, version IndexedDB and the JSON format independently. Preserve v1 restore compatibility or add an explicit migration before accepting a newer format. Normalize imported UTC timestamps to milliseconds and order brew history chronologically.
 
 ## Current status
 
@@ -71,7 +71,7 @@ For a future schema change, version IndexedDB and the JSON format independently.
 - The production app includes an Arabic install manifest and local fonts, images, and icons in the service worker cache. Settings contains persisted language and theme choices and a validated, atomic backup restore.
 - The offline reference snapshot contains 24 entries, split evenly between the two stores. See [reference-data instructions](docs/reference-data.md) for policy review, regeneration, and Python tests. No sampled listing exposed qualifying numeric brew measurements. Best Recipe therefore shows personal brews for the shipped catalog.
 - Both local recipe shortcuts and the autocomplete work offline once the production service worker has activated. Edge checks covered editable autofill, ranked recipes, repeat and comparison, offline suggestions, and the source-link branch with a numeric recipe fixture.
-- Typecheck, lint, 34 Vitest tests, seven Python tests, and the production build pass.
+- Catalog switches preserve manual fact edits. New brew temperature follows the final bean roast. Restores normalize UTC timestamps to milliseconds, and History and Repeat Last Brew use chronological order. The collector accepts the Arabic espresso heading and decimal measurements.
 - The [README](README.md) documents local setup, offline preview, and HTTPS deployment to Netlify or Vercel. The [Claude Code migration note](docs/CLAUDE_CODE_MIGRATION.md) contains the first-session checklist and review-only settings and skill drafts.
 - The production build was verified locally in Edge. Installation from a live HTTPS deployment and device-specific browser behavior can be checked after choosing a host.
 
@@ -83,6 +83,7 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## CHANGELOG
 
+- 2026-11-21 — Milestone 4. Fixed stale catalog facts during bean entry, mixed-precision restore timestamps and brew ordering, and Arabic espresso recipe parsing. Added regressions for all three fixes.
 - 2026-11-21 — Milestone 3. Added the factual catalog generator and offline reference snapshot, editable bean autocomplete, ranked personal recipes, linked numeric roaster recipes when present, and History shortcuts for repeat and comparison.
 - 2026-11-21 — Milestone 2. Finalized local run and deployment documentation, added the reviewed-for-syntax migration drafts, and verified that recipe measurements remain editable outside suggested ranges.
 - 2026-11-21 — Milestone 1. Implemented the Phase 1 journal, Arabic-first UI, local backup and restore, and installable offline build. Verified unit tests and Edge desktop and mobile flows.

@@ -75,6 +75,16 @@ class ProductTests(unittest.TestCase):
             "method": "espresso", "doseG": 18, "yieldG": 36, "timeSec": 30,
         })
 
+    def test_recipe_accepts_the_arabic_definite_article(self):
+        self.assertEqual(parse_recipe(["وصفة الإسبريسو", "جرعة البن: 18 g", "الناتج: 36 g"]), {
+            "method": "espresso", "doseG": 18, "yieldG": 36,
+        })
+
+    def test_recipe_accepts_arabic_decimal_grams(self):
+        self.assertEqual(parse_recipe(["وصفة الإسبريسو", "جرعة البن: ١٨٫٥ غ", "الناتج: ٣٧ غ"]), {
+            "method": "espresso", "doseG": 18.5, "yieldG": 37,
+        })
+
     def test_collect_deduplicates_package_sizes(self):
         first = "https://example.org/first"
         second = "https://example.org/second"

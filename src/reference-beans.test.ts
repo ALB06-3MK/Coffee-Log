@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { ReferenceBean } from './models'
 import { referenceBeansSchema } from './models'
-import { referenceSuggestions } from './reference-beans'
+import { suggestedTemperature } from './coffee'
+import { applyReferenceFacts, referenceSuggestions } from './reference-beans'
 
 const beans: ReferenceBean[] = [
   { name: 'Washed Colombia', roaster: 'Example Coffee', origin: 'كولومبيا', sourceUrl: 'https://example.org/first' },
@@ -18,6 +19,33 @@ describe('reference beans', () => {
     expect(referenceSuggestions(beans, 'name', 'كولومبيا')).toEqual([])
     expect(referenceSuggestions(beans, 'origin', 'كولو')).toEqual(beans)
     expect(referenceSuggestions(beans, 'origin', '   ')).toEqual([])
+  })
+
+  it('clears facts from the previous listing when the next listing omits them', () => {
+    const first = { ...beans[0]!, variety: 'Castillo', process: 'washed', roast: 'medium' } as const
+    const draft = applyReferenceFacts({ variety: '', process: '', roast: '' }, first, undefined, {})
+    expect(draft).toEqual({ variety: 'Castillo', process: 'washed', roast: 'medium' })
+    expect(applyReferenceFacts(draft, beans[1]!, first, {})).toEqual({
+      variety: '', process: '', roast: '',
+    })
+  })
+
+  it('preserves manual fact edits and bases the temperature on the final roast', () => {
+    const first = { ...beans[0]!, variety: 'Castillo', process: 'washed', roast: 'medium' } as const
+    const next = { ...beans[1]!, process: 'natural', roast: 'light' } as const
+    const manual = { variety: 'Bourbon', process: 'washed', roast: 'dark' } as const
+    const draft = applyReferenceFacts(manual, next, first, { variety: true, roast: true })
+    expect(draft).toEqual({ variety: 'Bourbon', process: 'natural', roast: 'dark' })
+    expect(draft.roast && suggestedTemperature(draft.roast).value).toBe(88)
+  })
+
+  it('keeps saved corrections that differ from the linked listing', () => {
+    const first = { ...beans[0]!, roast: 'medium', variety: 'Castillo' } as const
+    const next = { ...beans[1]!, roast: 'light' } as const
+    const saved = { variety: 'Castillo', process: 'washed', roast: 'dark' } as const
+    expect(applyReferenceFacts(saved, next, first, {})).toEqual({
+      variety: '', process: 'washed', roast: 'dark',
+    })
   })
 
   it('accepts factual entries without recipes and rejects empty recipes or unsafe source links', () => {

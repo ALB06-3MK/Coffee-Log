@@ -235,7 +235,7 @@ WEIGHT_SUFFIX = re.compile(
     re.IGNORECASE,
 )
 RECIPE_HEADER = re.compile(
-    r"(?:(?:وصفة(?: التحضير)?|recipe)\s*[:：-]?\s*(v\s*60|espresso|إسبريسو|اسبريسو)"
+    r"(?:(?:وصفة(?: التحضير)?|recipe)\s*[:：-]?\s*(v\s*60|espresso|(?:ال)?[إا]سبريسو)"
     r"|(v\s*60|espresso)\s+recipe)\s*[:：]?",
     re.IGNORECASE,
 )
@@ -304,7 +304,7 @@ def parse_recipe(lines):
             if recipe and len(recipe) > 1:
                 return recipe
             method = normalized(header[1] or header[2]).replace(" ", "")
-            recipe = {"method": METHODS[method]}
+            recipe = {"method": METHODS[method.removeprefix("ال")]}
             continue
         if recipe is None:
             continue
@@ -323,9 +323,9 @@ def parse_recipe(lines):
             recipe = None
             continue
         key, unit = measure
-        match = re.fullmatch(r"(\d+(?:[.,]\d+)?)\s*" + unit, numbers(value), re.IGNORECASE)
+        match = re.fullmatch(r"(\d+(?:[.,٫]\d+)?)\s*" + unit, numbers(value), re.IGNORECASE)
         if match:
-            amount = float(match[1].replace(",", "."))
+            amount = float(match[1].replace(",", ".").replace("٫", "."))
             if 0 < amount < float("inf"):
                 recipe[key] = amount
     return recipe if recipe and len(recipe) > 1 else None

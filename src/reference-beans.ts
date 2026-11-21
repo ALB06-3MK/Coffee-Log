@@ -1,7 +1,24 @@
 import { referenceBeansSchema } from './models'
-import type { ReferenceBean } from './models'
+import type { ReferenceBean, RoastLevel } from './models'
 
 export type ReferenceField = 'name' | 'roaster' | 'origin'
+export type ReferenceFact = 'variety' | 'process' | 'roast'
+type DraftFacts = { variety: string; process: string; roast: RoastLevel | '' }
+
+export function applyReferenceFacts(
+  current: DraftFacts,
+  next: ReferenceBean,
+  previous: ReferenceBean | undefined,
+  edited: Readonly<Partial<Record<ReferenceFact, true>>>,
+): DraftFacts {
+  function value<K extends ReferenceFact>(field: K) {
+    const supplied = previous?.[field]
+    const differsFromListing = previous && current[field] !== '' && current[field] !== supplied
+    if (edited[field] || differsFromListing) return current[field]
+    return next[field] ?? (supplied === current[field] ? '' : current[field])
+  }
+  return { variety: value('variety'), process: value('process'), roast: value('roast') }
+}
 
 function searchText(text: string) {
   return text.normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu, '').trim().replace(/\s+/g, ' ')
