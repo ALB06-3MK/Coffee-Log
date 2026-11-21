@@ -20,13 +20,6 @@ export const coffee = {
   },
   espresso: { doseG: 18, yieldPerGram: 2, warningTime: [27, 35] },
   ratioDecimals: 2,
-  bounds: {
-    doseMaxG: 500,
-    yieldMaxG: 1_000,
-    waterMaxMl: 5_000,
-    temperatureMaxC: 100,
-    timeMaxSec: 3_600,
-  },
 } as const
 
 export const seedGrinders = [

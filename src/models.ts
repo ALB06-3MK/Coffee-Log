@@ -56,7 +56,6 @@ export const grinderSchema = z.object({
   defaultSetting: z.string().trim(),
 })
 
-const { bounds } = coffee
 const brewFields = {
   id: requiredText,
   brewedAt: z.iso.datetime(),
@@ -64,9 +63,9 @@ const brewFields = {
   beanId: requiredText,
   grinderId: requiredText,
   grindSetting: requiredText,
-  doseG: z.number().positive().max(bounds.doseMaxG),
-  temperatureC: z.number().positive().max(bounds.temperatureMaxC),
-  timeSec: z.number().int().positive().max(bounds.timeMaxSec),
+  doseG: z.number().positive(),
+  temperatureC: z.number().positive(),
+  timeSec: z.number().int().positive(),
   flavors: tags,
   notes: z.string(),
   rating: z.number().int().min(1).max(5).optional(),
@@ -77,8 +76,8 @@ export const brewSchema = z.discriminatedUnion('method', [
     ...brewFields,
     method: z.literal('v60'),
     mode: z.enum(brewModes),
-    hotWaterMl: z.number().int().positive().max(bounds.waterMaxMl),
-    iceG: z.number().int().nonnegative().max(bounds.waterMaxMl),
+    hotWaterMl: z.number().int().positive(),
+    iceG: z.number().int().nonnegative(),
     poursMl: z.array(z.number().int().positive()).min(coffee.v60.minPours).max(coffee.v60.maxPours),
   }).refine((brew) => brew.poursMl.reduce((sum, amount) => sum + amount, 0) === brew.hotWaterMl, {
     path: ['poursMl'],
@@ -88,7 +87,7 @@ export const brewSchema = z.discriminatedUnion('method', [
   z.object({
     ...brewFields,
     method: z.literal('espresso'),
-    yieldG: z.number().positive().max(bounds.yieldMaxG),
+    yieldG: z.number().positive(),
     manualYield: z.boolean(),
   }),
 ])

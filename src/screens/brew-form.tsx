@@ -98,7 +98,6 @@ export function BrewForm({ source, intent, beans, grinders, onSaved, locale, t }
   const ratio = brewRatio(Number(dose), method === 'espresso' ? Number(espresso.yield) : hasWater ? effectiveWater : 0)
   const [warningMin, warningMax] = coffee.espresso.warningTime
   const espressoWarning = method === 'espresso' && Number(time) > 0 && espressoTimeWarning(Number(time))
-  const { bounds } = coffee
   const detailPath = original ? paths.brew(original.id) : paths.history
 
   function changeGrinder(id: string) {
@@ -214,25 +213,25 @@ export function BrewForm({ source, intent, beans, grinders, onSaved, locale, t }
           </div>
           <div className="fields-grid">
             <InputField label={t(method === 'v60' ? 'dose' : 'doseIn')} unit={t('grams')}
-              type="number" inputMode="decimal" min="0.01" max={bounds.doseMaxG} step="any" required
+              type="number" inputMode="decimal" min="0" step="any" required
               dir="ltr" value={dose} onChange={(event) => changeDose(event.target.value)} />
             {method === 'v60' ? (
               <>
                 <InputField label={t('hotWater')} unit={t('milliliters')} type="number" inputMode="numeric"
-                  min="1" max={bounds.waterMaxMl} required dir="ltr" value={hotWater}
+                  min="1" required dir="ltr" value={hotWater}
                   onChange={(event) => changeV60ModeFields({
                     hotWater: event.target.value,
                     pours: distributePours(Number(event.target.value), pours.length),
                   })} />
                 {mode === 'iced' && (
                   <InputField label={t('ice')} unit={t('grams')} type="number" inputMode="numeric"
-                    min="1" max={bounds.waterMaxMl} required dir="ltr" value={ice}
+                    min="1" required dir="ltr" value={ice}
                     onChange={(event) => changeV60ModeFields({ ice: event.target.value })} />
                 )}
               </>
             ) : (
               <InputField label={t('yieldOut')} unit={t('grams')} type="number" inputMode="decimal"
-                min="0.01" step="any" max={bounds.yieldMaxG} required dir="ltr" value={espresso.yield}
+                min="0" step="any" required dir="ltr" value={espresso.yield}
                 onChange={(event) => setEspresso({ ...espresso, yield: event.target.value, manual: true })}
                 hint={espresso.manual && (
                   <button type="button" className="text-action" onClick={() => setEspresso({
@@ -243,7 +242,7 @@ export function BrewForm({ source, intent, beans, grinders, onSaved, locale, t }
                 )} />
             )}
             <InputField label={t('temp')} unit={t('celsius')} type="number" inputMode="decimal" dir="ltr"
-              min="0.01" step="any" max={bounds.temperatureMaxC} required value={temperature}
+              min="0" step="any" required value={temperature}
               onChange={(event) => setTemperatureOverride(event.target.value)}
               hint={suggested && (
                 <span className="suggestion">
@@ -256,7 +255,7 @@ export function BrewForm({ source, intent, beans, grinders, onSaved, locale, t }
                 </span>
               )} />
             <InputField label={t('elapsed')} unit={t('seconds')} type="number" inputMode="numeric" dir="ltr"
-              min="1" max={bounds.timeMaxSec} required value={time}
+              min="1" required value={time}
               onChange={(event) => {
                 if (method === 'v60') setV60({ ...v60, time: event.target.value })
                 else setEspresso({ ...espresso, time: event.target.value })

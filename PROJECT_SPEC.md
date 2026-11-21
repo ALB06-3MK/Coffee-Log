@@ -60,19 +60,21 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Current status
 
-- Phase 1 functionality is implemented with a dependency lockfile. Start with `npm ci` and `npm run dev`.
+- Phase 1 is complete. The npm lockfile is committed. Use `npm ci` and `npm run dev` from the repository root, or `npm run build` followed by `npm run preview` to test the production PWA.
 - Beans and grinders support creation and editing. The journal supports hot and iced V60, espresso, bilingual tasting chips, ratings, history filters, detail, edit, and repeat.
 - The production app includes an Arabic install manifest and local fonts, images, and icons in the service worker cache. Settings contains persisted language and theme choices and a validated, atomic backup restore.
 - Typecheck, lint, 24 unit tests, and the production build pass. Edge browser checks cover RTL desktop and mobile, both brew methods, photos, filter and edit flows, confirmation and restore, and offline reload.
-- README and the Claude Code migration note are the remaining handoff work.
+- The [README](README.md) documents local setup, offline preview, and HTTPS deployment to Netlify or Vercel. The [Claude Code migration note](docs/CLAUDE_CODE_MIGRATION.md) contains the first-session checklist and review-only settings and skill drafts.
+- The production build was verified locally in Edge. Installation from a live HTTPS deployment and device-specific browser behavior can be checked after choosing a host.
 
 ## Next steps
 
-1. Document the verified run, test, preview, and deploy steps in the README.
-2. Add the Claude Code migration note with review-only drafts, then verify the documentation against `package.json`.
-3. Start Phase 2 with the reference-bean pilot outlined above when that phase is authorized.
+1. For a fresh checkout or agent handoff, read `AGENTS.md` and this spec, install dependencies, and rerun typecheck, lint, tests, and build.
+2. When Phase 2 starts, confirm reuse terms and provenance for the two candidate stores. Define a minimal reference record and prototype a read-only catalog with a small attributed sample.
+3. Preserve existing local brews, photos, and v1 JSON restore as the reference model evolves.
 
 ## CHANGELOG
 
+- 2026-11-21 — Milestone 2. Finalized local run and deployment documentation, added the reviewed-for-syntax migration drafts, and verified that recipe measurements remain editable outside suggested ranges.
 - 2026-11-21 — Milestone 1. Implemented the Phase 1 journal, Arabic-first UI, local backup and restore, and installable offline build. Verified unit tests and Edge desktop and mobile flows.
 - 2026-11-21 — Milestone 0. Defined the Phase 1 scope, later phases, data shapes, domain decisions, UI rules, and feature workflow.
