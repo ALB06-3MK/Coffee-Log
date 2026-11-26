@@ -1,5 +1,7 @@
 # Claude Code migration
 
+The catalog worktree includes the first LEAP logging group. Verify quick logging from a history card and continue with sensory scoring from PROJECT_SPEC.md.
+
 ## First session
 
 1. Open Claude Code at the Coffee Log repository root.

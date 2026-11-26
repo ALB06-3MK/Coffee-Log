@@ -66,6 +66,8 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Current status
 
+- LEAP 1 Quick Log adds direct saving and optional inline adjustments on history cards and detail pages. New brew pickers prioritize the most recently used beans and grinders. Database and backup remain v1.
+
 - Personal app roadmap M1 is verified. M2 through M7 await implementation. The baseline has 44 passing Vitest tests and nine passing Python tests.
 
 - Phases 1 and 2 are complete. Use `npm ci` and `npm run dev` from the repository root, or `npm run build` followed by `npm run preview` to test the production PWA.
@@ -81,6 +83,8 @@ For a future schema change, version IndexedDB and the JSON format independently.
 - The production build was verified locally in Edge. Installation from a live HTTPS deployment and device-specific browser behavior can be checked after choosing a host.
 
 ## Next steps
+
+- LEAP 1 remaining groups: optional sensory scores and radar, additional method templates and advanced fields, equipment defaults, water presets, extraction yield, compressed brew photos and backup size warning, per-cup cost and currency, and per-method field visibility. Each persisted model change needs a tested versioned Dexie upgrade. Keep Advanced collapsed initially.
 
 Start M2 from the local after-m1 tag. Inventory the shared styling in src/styles.css and the controls in src/components.tsx, then implement the redesign across all screens. Complete the following milestones in order. For each, run typecheck, lint, Vitest, build and Python tests, exercise affected UI paths, update this spec, commit locally and tag after-m<N>. Keep all assets bundled and all Git operations local.
 
@@ -121,6 +125,8 @@ M7 - FINAL QA AND HANDOFF
 - Handoff: PROJECT_SPEC.md "Current status" and docs/CLAUDE_CODE_MIGRATION.md match the real repo and list the exact first commands for a fresh Claude Code session.
 
 ## CHANGELOG
+
+- 2026-11-26 — LEAP 1 Quick Log. Added one-tap repeats with inline recipe adjustments and recent-first pickers.
 
 - 2026-11-26 — Catalog branch. Added automatic bilingual bag-flavor matching and source-listed tasting notes, process and body to bean cards, searchable roaster browsing, editable bean prefills, and a resumable public-store collector. See docs/reference-data.md for coverage.
 

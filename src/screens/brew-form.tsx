@@ -17,6 +17,7 @@ import type { Message, Translate } from '../i18n'
 import { brewSchema } from '../models'
 import type { Bean, Brew, BrewMethod, BrewMode, FlavorTag, Grinder, Locale, ReferenceBean } from '../models'
 import { navigate, paths } from '../routes'
+import { recentFirst } from '../quick-log'
 import { BestRecipe } from './best-recipe'
 
 type BrewIntent = 'new' | 'edit' | 'repeat'
@@ -60,8 +61,8 @@ export function BrewForm({ source, intent, beans, grinders, brews, references, o
 }) {
   const [original] = useState(source)
   const [method, setMethod] = useState<BrewMethod>(original?.method ?? 'v60')
-  const [beanId, setBeanId] = useState(original?.beanId ?? (beans.length === 1 ? beans[0]?.id ?? '' : ''))
-  const [grinderId, setGrinderId] = useState(original?.grinderId ?? (grinders.length === 1 ? grinders[0]?.id ?? '' : ''))
+  const [beanId, setBeanId] = useState(original?.beanId ?? brews[0]?.beanId ?? (beans.length === 1 ? beans[0]?.id ?? '' : ''))
+  const [grinderId, setGrinderId] = useState(original?.grinderId ?? brews[0]?.grinderId ?? (grinders.length === 1 ? grinders[0]?.id ?? '' : ''))
   const [grindSetting, setGrindSetting] = useState(
     original?.grindSetting ?? grinders.find((grinder) => grinder.id === grinderId)?.defaultSetting ?? '',
   )
@@ -189,12 +190,12 @@ export function BrewForm({ source, intent, beans, grinders, brews, references, o
             <SelectField label={t('bean')} value={beanId} required
               onChange={(event) => setBeanId(event.target.value)}>
               <option value="">{t('chooseBean')}</option>
-              {beans.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              {recentFirst(beans, brews.map(brew => brew.beanId)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </SelectField>
             <SelectField label={t('grinder')} value={grinderId} required
               onChange={(event) => changeGrinder(event.target.value)}>
               <option value="">{t('chooseGrinder')}</option>
-              {grinders.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              {recentFirst(grinders, brews.map(brew => brew.grinderId)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </SelectField>
             <InputField label={t('grindSetting')} value={grindSetting} required dir="auto"
               placeholder={t('settingExample')} onChange={(event) => setGrindSetting(event.target.value)} />

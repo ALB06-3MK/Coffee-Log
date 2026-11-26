@@ -9,6 +9,7 @@ import { brewMethods, ratings } from '../config'
 import { formatDate, formatTime } from '../i18n'
 import type { Message, Translate } from '../i18n'
 import type { Bean, Brew, BrewMethod, Grinder, Locale } from '../models'
+import { QuickLog } from './quick-log'
 import { paths } from '../routes'
 import '../brew-comparison.css'
 
@@ -135,6 +136,7 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
                     <bdi dir="ltr" className="brew-card-ratio">{ratioFor(brew)}</bdi>
                   </div>
                 </a>
+                <QuickLog key={brew.updatedAt} brew={brew} t={t} />
               </li>
             ))}
           </ul>
@@ -273,6 +275,7 @@ export function BrewDetails({ brew, bean, grinder, locale, t }: {
         </div>
       </div>
 
+      <QuickLog key={brew.id + brew.updatedAt} brew={brew} t={t} />
       <Section title={t('recipe')}>
         <dl className="metrics-grid">
           <div><dt>{t('ratio')}</dt><dd><UnitValue value={ratioFor(brew)} /></dd></div>

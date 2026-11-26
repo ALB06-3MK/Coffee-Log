@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { quickBrew, recentFirst } from './quick-log'
 import { parseBackup } from './backup'
 import { db, readJournal, restoreBackup } from './db'
 import { translations } from './i18n'
@@ -58,6 +59,21 @@ beforeEach(async () => { await db.open() })
 afterEach(async () => { await db.delete() })
 
 describe('backup and brew history', () => {
+  it('logs a new espresso with adjusted dose, fresh results and stable manual yield', () => {
+    const changes = { doseG: 17, temperatureC: 92, grindSetting: '7' }
+    const source = { ...brew, rating: 5, notes: 'old' }
+    expect(quickBrew(source, changes, 'new', late)).toMatchObject({
+      ...changes, id: 'new', brewedAt: late, yieldG: 34, rating: undefined, notes: '', flavors: [],
+    })
+    expect(quickBrew({ ...brew, manualYield: true, yieldG: 50 }, changes, 'new', late)).toMatchObject({ yieldG: 50 })
+    expect(source).toMatchObject({ id: 'earlier', rating: 5, doseG: 18 })
+  })
+
+  it('orders pickers by latest use and keeps unused items in their original order', () => {
+    const items = ['a', 'b', 'c', 'd'].map(id => ({ id }))
+    expect(recentFirst(items, ['c', 'b', 'c']).map(item => item.id)).toEqual(['c', 'b', 'a', 'd'])
+  })
+
   it('normalizes imported UTC timestamps while keeping roast calendar dates', async () => {
     const normalized = parseBackup(JSON.stringify(backup))
     await restoreBackup(normalized)
