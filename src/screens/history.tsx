@@ -9,6 +9,7 @@ import { brewMethods, ratings } from '../config'
 import { formatDate, formatTime } from '../i18n'
 import type { Message, Translate } from '../i18n'
 import type { Bean, Brew, BrewMethod, Grinder, Locale } from '../models'
+import { VirtualList } from '../virtual-list'
 import { QuickLog } from './quick-log'
 import { paths } from '../routes'
 import '../brew-comparison.css'
@@ -115,9 +116,8 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
         </div>
 
         {filtered.length ? (
-          <ul className="brew-list">
-            {filtered.map((brew) => (
-              <li key={brew.id}>
+          <VirtualList items={filtered} id={brew => brew.id} label={t('recentBrews')} estimate={180} className="brew-list"
+            render={brew => <>
                 <a className="panel brew-card" href={paths.brew(brew.id)}>
                   <span className="collection-icon" data-method={brew.method}>
                     {brew.method === 'v60' ? <GlassWater size={23} /> : <Coffee size={23} />}
@@ -137,9 +137,7 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
                   </div>
                 </a>
                 <QuickLog key={brew.updatedAt} brew={brew} t={t} />
-              </li>
-            ))}
-          </ul>
+            </>} />
         ) : (
           <EmptyState title={t(hasFilters ? 'noMatchesTitle' : 'noBrewsTitle')}
             description={t(hasFilters ? 'noMatchesText' : 'noBrewsText')}

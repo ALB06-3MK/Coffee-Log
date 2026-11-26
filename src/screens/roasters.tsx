@@ -3,6 +3,7 @@ import { InputField, PageHeading } from '../components'
 import type { Translate } from '../i18n'
 import type { ReferenceBean } from '../models'
 import { searchText } from '../reference-beans'
+import { VirtualList } from '../virtual-list'
 import { paths } from '../routes'
 
 type Row = { bean?: ReferenceBean; label: string; hint: string; href: string; search: string }
@@ -52,8 +53,8 @@ export function Roasters({ references, roaster, t }: { references: readonly Refe
     {roaster && <a className="button button-secondary" href={paths.roasters}>{t('roasters')}</a>}
     <PageHeading title={title ?? t('roasters')} />
     <InputField label={t('catalogSearch')} type="search" value={query} onChange={e => setQuery(e.target.value)} />
-    {filtered.length && roaster ? <ul className="grid gap-3">
-      {filtered.map(row => <li key={row.href} style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 11rem' }}>
+    {filtered.length && roaster ? <VirtualList items={filtered} id={row => row.href} estimate={180}
+      label={title ?? t('beans')} className="grid gap-3" render={row =>
         <a href={row.href} className="panel block p-4 text-start">
           <h2 className="border-b border-current/20 pb-2 text-xl font-bold leading-relaxed"><bdi>{row.label}</bdi></h2>
           <dl className="mt-2 grid gap-1">
@@ -63,9 +64,7 @@ export function Roasters({ references, roaster, t }: { references: readonly Refe
             {row.bean?.body && <div><dt className="inline font-bold">{t('body')} </dt><dd className="inline">{row.bean.body}</dd></div>}
           </dl>
           <small className="mt-2 block">{row.hint}</small>
-        </a>
-      </li>)}
-    </ul> : filtered.length ? <CatalogList key={term} rows={filtered} t={t} /> :
+        </a>} /> : filtered.length ? <CatalogList key={term} rows={filtered} t={t} /> :
       <p>{t('catalogEmpty')} <a href={paths.addBean}>{t('addBean')}</a></p>}
   </div>
 }
