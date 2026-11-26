@@ -9,10 +9,12 @@ import type { FlavorTag, Locale } from './models'
 export function PageHeading({
   title, subtitle, action,
 }: { title: string; subtitle?: string; action?: ReactNode }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
   return (
     <header className="page-heading">
       <div>
-        <h1 tabIndex={-1}>{title}</h1>
+        <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
       </div>
       {action && <div className="page-heading-action">{action}</div>}

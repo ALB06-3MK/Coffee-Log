@@ -2,7 +2,7 @@ import {
   Bean as BeanIcon, CircleAlert, Clock3, HardDrive, Moon, Plus, Settings, Settings2, Sun,
 } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { EmptyState, PageHeading } from './components'
 import { defaultPreferences } from './config'
@@ -11,14 +11,24 @@ import { translations } from './i18n'
 import type { Message, Translate } from './i18n'
 import type { Locale, Preferences, ReferenceBean } from './models'
 import { watchPwaUpdates } from './pwa-updates'
-import { loadReferenceBeans } from './reference-beans'
 import { activePage, paths, useRoute } from './routes'
-import { BrewForm } from './screens/brew-form'
-import { BeanForm, BeansScreen, GrinderForm, GrindersScreen } from './screens/collections'
-import { BrewDetails, emptyHistoryFilters, HistoryScreen } from './screens/history'
+
+
+import { BrewDetails, emptyHistoryFilters, HistoryIntro, HistoryScreen } from './screens/history'
 import type { HistoryFilters } from './screens/history'
-import { Roasters } from './screens/roasters'
-import { SettingsScreen } from './screens/settings'
+
+
+
+const BrewForm = lazy(() => import('./screens/brew-form').then(m => ({ default: m.BrewForm })))
+
+const BeanForm = lazy(() => import('./screens/collections').then(m => ({ default: m.BeanForm })))
+const BeansScreen = lazy(() => import('./screens/collections').then(m => ({ default: m.BeansScreen })))
+const GrinderForm = lazy(() => import('./screens/collections').then(m => ({ default: m.GrinderForm })))
+const GrindersScreen = lazy(() => import('./screens/collections').then(m => ({ default: m.GrindersScreen })))
+
+const Roasters = lazy(() => import('./screens/roasters').then(m => ({ default: m.Roasters })))
+
+const SettingsScreen = lazy(() => import('./screens/settings').then(m => ({ default: m.SettingsScreen })))
 
 const darkMediaQuery = '(prefers-color-scheme: dark)'
 function darkPreference() {
@@ -114,7 +124,7 @@ export function App() {
   useEffect(() => {
     if (!needsReferences || references) return
     const request = new AbortController()
-    loadReferenceBeans(request.signal).then((catalog) => {
+    import('./reference-beans').then(module => module.loadReferenceBeans(request.signal)).then((catalog) => {
       if (!request.signal.aborted) setReferences(catalog)
     }).catch(() => {
       if (!request.signal.aborted) setReferences([])
@@ -133,7 +143,6 @@ export function App() {
   useEffect(() => {
     if (!ready) return
     window.scrollTo(0, 0)
-    mainRef.current?.querySelector('h1')?.focus({ preventScroll: true })
   }, [hash, ready])
 
   useEffect(() => {
@@ -187,6 +196,8 @@ export function App() {
               onClick={() => window.location.reload()}>{t('reloadApp')}</button>
           </div>
         )}
+        {journal !== null && route.page === 'history' &&
+          <div className="page-stack history-page"><HistoryIntro locale={preferences.locale} t={t} /></div>}
         {(journal === undefined || (route.page === 'bean-form' && route.source && !references) || (route.page === 'roasters' && !references)) ? <p role="status" className="loading">{t('loading')}</p> : journal === null ? (
           <>
             <PageHeading title={t('appName')} />
@@ -195,8 +206,10 @@ export function App() {
                 onClick={() => window.location.reload()}>{t('retry')}</button>} />
           </>
         ) : (
+          <Suspense fallback={<p role="status" className="loading">{t('loading')}</p>}>
           <JournalScreen key={hash} route={route} journal={journal} filters={filters} references={references ?? []}
             onFilters={setFilters} onStatus={notify} onPreferences={(change) => void changePreferences(change)} t={t} />
+          </Suspense>
         )}
       </main>
       <Navigation active={active} mobile t={t} />

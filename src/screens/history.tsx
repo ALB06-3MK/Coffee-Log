@@ -25,6 +25,31 @@ function ratioFor(brew: Brew) {
   return savedBrewRatio(brew) ?? '—'
 }
 
+export function HistoryIntro({ locale, t }: { locale: Locale; t: Translate }) {
+  const today = new Date()
+  return <>
+      <PageHeading title={t('history')} action={(
+        <div className="date-display">
+          <CalendarDays size={17} aria-hidden="true" />
+          <time dateTime={localDate(today)}>{formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' })}</time>
+        </div>
+      )} />
+      <section className="history-hero" aria-labelledby="hero-title">
+        <picture>
+          <source media="(max-width: 720px)" srcSet="/coffee-hero-mobile.webp" />
+          <img className="hero-image" src="/coffee-hero.jpg" alt="" fetchPriority="high" />
+        </picture>
+        <div className="hero-content">
+          <h2 id="hero-title">{t('heroTitle')}</h2>
+          <p>{t('heroText')}</p>
+          <a href={paths.newBrew} className="button button-hero">
+            <Plus size={19} aria-hidden="true" />{t('newBrew')}
+          </a>
+        </div>
+      </section>
+  </>
+}
+
 export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
   beans: Bean[]
   brews: Brew[]
@@ -46,27 +71,9 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
     && (!filters.rating || filters.rating === brew.rating),
   )
   const hasFilters = Boolean(beanId || filters.method || filters.rating)
-  const today = new Date()
 
   return (
     <div className="page-stack history-page">
-      <PageHeading title={t('history')} action={(
-        <div className="date-display">
-          <CalendarDays size={17} aria-hidden="true" />
-          <time dateTime={localDate(today)}>{formatDate(today, locale, { weekday: 'long', day: 'numeric', month: 'long' })}</time>
-        </div>
-      )} />
-      <section className="history-hero" aria-labelledby="hero-title">
-        <img className="hero-image" src="/coffee-hero.jpg" alt="" fetchPriority="high" />
-        <div className="hero-content">
-          <h2 id="hero-title">{t('heroTitle')}</h2>
-          <p>{t('heroText')}</p>
-          <a href={paths.newBrew} className="button button-hero">
-            <Plus size={19} aria-hidden="true" />{t('newBrew')}
-          </a>
-        </div>
-      </section>
-
       <div className="history-shortcuts">
         {latestBrew ? (
           <a className="button button-secondary" href={paths.repeatBrew(latestBrew.id)}>

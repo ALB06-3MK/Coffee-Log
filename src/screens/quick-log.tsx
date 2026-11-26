@@ -22,7 +22,8 @@ export function QuickLog({ brew, t }: { brew: Brew; t: Translate }) {
     try {
       const entry = quickBrew(brew, editing ? { doseG: Number(dose), grindSetting: grind, temperatureC: Number(temp) } : brew,
         crypto.randomUUID(), new Date().toISOString())
-      await saveBrew(entry)
+      const { brewSchema } = await import('../models')
+      await saveBrew(brewSchema.parse(entry))
       navigate(paths.brew(entry.id))
     } catch {
       setFailed(true)

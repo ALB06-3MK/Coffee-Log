@@ -735,3 +735,6 @@ button:disabled { cursor: default; opacity: 0.55; }
   .print-document section { break-inside: avoid; border-top: 1px solid #888; padding-block: 8pt; }
   .print-document p { white-space: pre-wrap; }
 }
+
+.history-hero > picture { display: contents; }
+.history-page + .history-page { margin-block-start: 1rem; }

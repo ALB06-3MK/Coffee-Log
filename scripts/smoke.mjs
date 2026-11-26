@@ -27,6 +27,15 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'استبدل البيانات المحلية' }).click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
   }
+  await go('beans')
+  await page.getByText('أضف أول نوع بن', { exact: true }).waitFor()
+  await page.keyboard.press('Tab')
+  assert.ok(await page.evaluate(() => !!document.activeElement?.matches(':focus-visible')))
+  await go('settings')
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{"version":999}'),
+  })
+  await page.getByText('الملف غير صالح أو ناقص أو بإصدار غير مدعوم.').waitFor()
   await restore(backup)
   await go('')
   const rows = page.locator('li[aria-setsize="5000"]')
@@ -71,8 +80,14 @@ try {
   await search.getByRole('searchbox').fill('محمصة 249')
   await search.getByRole('link', { name: /محمصة 249/ }).click()
   await search.getByRole('link', { name: /بن تجريبي 249 / }).first().waitFor()
+  const searchAndOpenMs = Math.round(performance.now() - searchStart)
+  for (const route of ['beans', 'beans/new', 'grinders', 'settings', 'roasters']) {
+    await search.goto(base + '/#/' + route)
+    await search.locator('main h1').waitFor()
+    assert.ok(await search.evaluate(() => document.documentElement.scrollWidth <= 360), route)
+  }
   console.log(JSON.stringify({ brews: 5000, catalog: catalog.length, startupMs: startup, quickLogMs: quick,
-    searchAndOpenMs: Math.round(performance.now() - searchStart) }))
+    searchAndOpenMs }))
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
