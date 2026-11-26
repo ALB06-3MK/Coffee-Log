@@ -1,3 +1,7 @@
+import { PrintAction } from '../print-action'
+import { journalCsv } from '../journal-csv'
+import type { Bean, Brew, Grinder } from '../models'
+import { formatDate } from '../i18n'
 import catalogInfo from '../../public/catalog-info.json'
 import { Download, Globe2, HardDrive, Moon, Smartphone, Sun, Upload } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -9,7 +13,10 @@ import { exportBackup, restoreBackup } from '../db'
 import type { Message, Translate } from '../i18n'
 import type { Backup, Preferences } from '../models'
 
-export function SettingsScreen({ preferences, onChange, onStatus, t }: {
+export function SettingsScreen({ beans, brews, grinders, preferences, onChange, onStatus, t }: {
+  beans: Bean[]
+  brews: Brew[]
+  grinders: Grinder[]
   preferences: Preferences
   onChange: (change: Partial<Omit<Preferences, 'id'>>) => void
   onStatus: (message: Message) => void
@@ -19,21 +26,22 @@ export function SettingsScreen({ preferences, onChange, onStatus, t }: {
   const [pending, setPending] = useState<Backup>()
   const [busy, setBusy] = useState(false)
 
-  async function downloadBackup() {
+  async function downloadBackup(format: 'json' | 'csv' = 'json') {
     if (busy) return
     setBusy(true)
     try {
       const backup = await exportBackup()
-      const payload = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      const payload = format === 'csv' ? new Blob([journalCsv(backup)], { type: 'text/csv;charset=utf-8' })
+        : new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
       const url = URL.createObjectURL(payload)
       const link = document.createElement('a')
       link.href = url
-      link.download = 'coffee-log-' + localDate() + '.json'
+      link.download = 'coffee-log-' + localDate() + '.' + format
       document.body.append(link)
       link.click()
       link.remove()
       window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-      onStatus('backupExported')
+      onStatus(format === 'csv' ? 'csvExported' : 'backupExported')
     } catch {
       onStatus('saveFailed')
     } finally {
@@ -98,6 +106,20 @@ export function SettingsScreen({ preferences, onChange, onStatus, t }: {
           <button type="button" className="button button-secondary" disabled={busy} onClick={() => upload.current?.click()}>
             <Upload size={18} aria-hidden="true" />{t('importBackup')}
           </button>
+          <button type="button" className="button button-secondary" disabled={busy} onClick={() => void downloadBackup('csv')}>{t('exportCsv')}</button>
+          <PrintAction label={t('printJournal')} content={() => {
+            const names = new Map(beans.map(bean => [bean.id, bean.name]))
+            const equipment = new Map(grinders.map(g => [g.id, g.name]))
+            return <><h1>{t('history')}</h1>{brews.map(b => <section key={b.id}>
+              <h2>{names.get(b.beanId)} · {t(b.method)}</h2>
+              <p>{formatDate(b.brewedAt, preferences.locale, { dateStyle: 'medium', timeStyle: 'short' })}</p>
+              <p>{t('dose')} {b.doseG} g · {b.temperatureC} °C · {b.timeSec} s · {equipment.get(b.grinderId)} ({b.grindSetting})</p>
+              <p>{b.method === 'espresso' ? t('yieldOut') + ' ' + b.yieldG + ' g' :
+                [t(b.mode), b.hotWaterMl + ' ml', t('ice') + ' ' + b.iceG + ' g', t('pours') + ' ' + b.poursMl.join(' / ') + ' ml'].join(' · ')}</p>
+              {b.rating && <p>{t('rating')} {b.rating}/5</p>}
+              <p>{b.flavors.map(tag => t(tag)).join(' · ')}</p><p>{b.notes}</p>
+            </section>)}</>
+          }} />
           <input type="file" accept=".json,application/json" hidden ref={upload} onChange={chooseBackup}
             aria-label={t('importBackup')} />
         </div>

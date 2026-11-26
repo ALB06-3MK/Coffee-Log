@@ -66,6 +66,7 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Current status
 
+- Bean cards and the brew journal support local print/PDF. Settings also exports brew CSV.
 - LEAP 2 starts with method-specific peak guidance on saved bean cards. It derives its result locally from the precise roast date.
 
 - LEAP 1 Quick Log adds direct saving and optional inline adjustments on history cards and detail pages. New brew pickers prioritize the most recently used beans and grinders. Database and backup remain v1.
@@ -86,7 +87,7 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Next steps
 
-- LEAP 2 pending: starter recipe library with editable favorites, guided timers, coordinated scaling, palate and catalog matches, heatmap and consistency insights, daily cup counts and optional caffeine, cafe visits with search and backup, print and CSV exports. Cost trends depend on LEAP 1 cost capture. AeroPress logging depends on expanded methods.
+- LEAP 2 pending: starter recipe library with editable favorites, guided timers, coordinated scaling, palate and catalog matches, heatmap and consistency insights, daily cup counts and optional caffeine, and cafe visits with search and backup. Cost trends depend on LEAP 1 cost capture. AeroPress logging depends on expanded methods.
 
 - LEAP 1 remaining groups: optional sensory scores and radar, additional method templates and advanced fields, equipment defaults, water presets, extraction yield, compressed brew photos and backup size warning, per-cup cost and currency, and per-method field visibility. Each persisted model change needs a tested versioned Dexie upgrade. Keep Advanced collapsed initially.
 
@@ -129,6 +130,8 @@ M7 - FINAL QA AND HANDOFF
 - Handoff: PROJECT_SPEC.md "Current status" and docs/CLAUDE_CODE_MIGRATION.md match the real repo and list the exact first commands for a fresh Claude Code session.
 
 ## CHANGELOG
+
+- 2026-11-26 — Added print-ready bean and brew journal views plus spreadsheet-safe UTF-8 CSV.
 
 - 2026-11-26 — LEAP 2. Added separate filter and espresso peak windows on bean cards with a precise roast date.
 

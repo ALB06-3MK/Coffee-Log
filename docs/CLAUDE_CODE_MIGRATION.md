@@ -2,6 +2,8 @@
 
 The catalog worktree includes the first LEAP logging group. Verify quick logging from a history card and continue with sensory scoring from PROJECT_SPEC.md.
 
+Test print/PDF from a bean card and Settings, and CSV from Settings.
+
 LEAP 2 adds derived peak-window guidance. Verify both methods on a precisely dated bean and use the LEAP 2 list in the spec for remaining groups.
 
 ## First session

@@ -12,6 +12,7 @@ import { formatDate } from '../i18n'
 import type { Message, Translate } from '../i18n'
 import { beanSchema, grinderSchema } from '../models'
 import type { Bean, FlavorTag, Grinder, Locale, QuickFreshness, ReferenceBean, RoastLevel } from '../models'
+import { PrintAction } from '../print-action'
 import { bagFlavors, switchBagFlavors } from '../bag-flavors'
 import { readBagPhoto } from '../photo'
 import { applyReferenceFacts } from '../reference-beans'
@@ -68,6 +69,13 @@ export function BeansScreen({ beans, locale, t }: {
                   <bdi>{bean.variety}</bdi> · <bdi>{bean.process}</bdi>
                   {bean.roaster && <> · <bdi>{bean.roaster}</bdi></>}
                 </p>
+                <PrintAction label={t('printBean')} content={() => <>
+                  <h1>{bean.name}</h1><p>{bean.roaster}</p>
+                  <p>{bean.origin} · {bean.region}</p><p>{bean.variety} · {bean.process} · {t(bean.roast)}</p>
+                  {bean.body && <p>{t('body')} · {bean.body}</p>}
+                  {bean.freshness.kind === 'precise' && <p>{t('roastedOn')} · {formatDate(bean.freshness.roastedOn, locale)}</p>}
+                  <p>{bean.bagTags.map(tag => t(tag)).join(' · ')}</p>
+                </>} />
                 {!!bean.bagTags.length && <FlavorBadges tags={bean.bagTags} t={t} />}
               </li>
             )

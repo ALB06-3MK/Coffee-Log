@@ -266,7 +266,7 @@ function JournalScreen({ route, journal, filters, references, onFilters, onStatu
         grinder={grinders.find((item) => item.id === brew.grinderId)} locale={locale} t={t} />
     }
     case 'settings':
-      return <SettingsScreen preferences={preferences} onChange={onPreferences} onStatus={onStatus} t={t} />
+      return <SettingsScreen beans={beans} brews={brews} grinders={grinders} preferences={preferences} onChange={onPreferences} onStatus={onStatus} t={t} />
     case 'missing':
       return missing()
   }
