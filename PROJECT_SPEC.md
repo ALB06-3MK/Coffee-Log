@@ -66,6 +66,8 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Current status
 
+- LEAP 3 verifies independently created v1 data against the current production database and tests complete journal backup round trips.
+
 - Bean cards and the brew journal support local print/PDF. Settings also exports brew CSV.
 - LEAP 2 starts with method-specific peak guidance on saved bean cards. It derives its result locally from the precise roast date.
 
@@ -86,6 +88,8 @@ For a future schema change, version IndexedDB and the JSON format independently.
 - The production build was verified locally in Edge. Installation from a live HTTPS deployment and device-specific browser behavior can be checked after choosing a host.
 
 ## Next steps
+
+- LEAP 3: benchmark 5,000 brews, run repeatable production browser checks and Lighthouse, and refresh the Arabic user guide and handoff.
 
 - LEAP 2 pending: starter recipe library with editable favorites, guided timers, coordinated scaling, palate and catalog matches, heatmap and consistency insights, daily cup counts and optional caffeine, and cafe visits with search and backup. Cost trends depend on LEAP 1 cost capture. AeroPress logging depends on expanded methods.
 
@@ -130,6 +134,8 @@ M7 - FINAL QA AND HANDOFF
 - Handoff: PROJECT_SPEC.md "Current status" and docs/CLAUDE_CODE_MIGRATION.md match the real repo and list the exact first commands for a fresh Claude Code session.
 
 ## CHANGELOG
+
+- 2026-11-26 — Added production v1 compatibility and complete JSON export/restore regressions.
 
 - 2026-11-26 — Added print-ready bean and brew journal views plus spreadsheet-safe UTF-8 CSV.
 

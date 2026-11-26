@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { quickBrew, recentFirst } from './quick-log'
 import { parseBackup } from './backup'
-import { db, readJournal, restoreBackup } from './db'
+import { db, exportBackup, readJournal, restoreBackup } from './db'
 import { translations } from './i18n'
 import type { Backup, Bean, Brew, Grinder, Preferences } from './models'
 import { emptyHistoryFilters, HistoryScreen } from './screens/history'
@@ -137,4 +137,43 @@ it('opens a populated v1 journal with a test-only schema upgrade and preserves i
   } finally {
     upgraded.close()
   }
+})
+
+it('opens an independently created v1 database through the current production schema', async () => {
+  await db.delete()
+  const legacy = new Dexie(db.name)
+  legacy.version(1).stores({
+    beans: 'id, createdAt', grinders: 'id, name', brews: 'id, brewedAt, beanId, method, rating', preferences: 'id',
+  })
+  await legacy.open()
+  try {
+    await legacy.table('beans').bulkAdd(backup.beans)
+    await legacy.table('grinders').bulkAdd(backup.grinders)
+    await legacy.table('brews').bulkAdd(backup.brews)
+    await legacy.table('preferences').add(backup.preferences)
+  } finally {
+    legacy.close()
+  }
+  await db.open()
+  const restored = await readJournal()
+  expect(restored).toEqual({ beans: backup.beans, grinders: backup.grinders,
+    brews: [...backup.brews].reverse(), preferences: backup.preferences })
+})
+
+it('round trips both methods, optional bean fields, photo, tags and preferences through JSON', async () => {
+  const journal = structuredClone(backup)
+  Object.assign(journal.beans[0]!, {
+    body: 'ممتلئ', roaster: 'محمصة', referenceSource: 'https://example.com/beans/test', bagTags: ['wafer', 'blueberry'],
+  })
+  Object.assign(journal.brews[0]!, { manualYield: true, yieldG: 49, rating: 5, flavors: ['wafer'], notes: 'قهوة الصباح' })
+  journal.brews[1] = { ...brew, id: 'iced', brewedAt: late, method: 'v60', mode: 'iced',
+    hotWaterMl: 150, iceG: 150, poursMl: [40, 50, 60] }
+  const expected = parseBackup(JSON.stringify(journal))
+  await restoreBackup(expected)
+  const exported = JSON.stringify(await exportBackup())
+  await db.delete()
+  await db.open()
+  await restoreBackup(parseBackup(exported))
+  expect(await readJournal()).toEqual({ beans: expected.beans, grinders: expected.grinders,
+    brews: [...expected.brews].reverse(), preferences: expected.preferences })
 })
