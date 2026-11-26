@@ -30,12 +30,12 @@ export const seedGrinders = [
 ] as const
 
 export const flavorGroups = [
-  { category: 'fruity', tags: ['citrus', 'berry', 'stoneFruit', 'tropical'] },
-  { category: 'floral', tags: ['flowers', 'jasmine', 'rose'] },
-  { category: 'sweet', tags: ['chocolate', 'caramel', 'honey'] },
-  { category: 'nutty', tags: ['nuts', 'almond', 'hazelnut'] },
-  { category: 'spice', tags: ['spiced', 'cinnamon', 'cardamom'] },
-  { category: 'other', tags: ['teaLike', 'earthy', 'roasted'] },
+  { category: 'fruity', tags: ['fruitNote', 'cherry', 'peach', 'apricot', 'plum', 'strawberry', 'blueberry', 'raspberry', 'blackberry', 'cranberry', 'redFruit', 'apple', 'pear', 'grape', 'raisin', 'orange', 'lemon', 'mandarin', 'grapefruit', 'pineapple', 'mango', 'passionFruit', 'papaya', 'guava', 'kiwi', 'banana', 'melon', 'watermelon', 'pomegranate', 'dateFruit', 'tamarind', 'driedFruit', 'citrus', 'berry', 'stoneFruit', 'tropical'] },
+  { category: 'floral', tags: ['lavender', 'chamomile', 'hibiscus', 'amber', 'flowers', 'jasmine', 'rose'] },
+  { category: 'sweet', tags: ['wafer', 'vanilla', 'toffee', 'cocoa', 'brownSugar', 'caneSugar', 'maple', 'brownie', 'chocolate', 'caramel', 'honey'] },
+  { category: 'nutty', tags: ['walnut', 'coconut', 'cashew', 'pecan', 'pistachio', 'nuts', 'almond', 'hazelnut'] },
+  { category: 'spice', tags: ['nutmeg', 'clove', 'spiced', 'cinnamon', 'cardamom'] },
+  { category: 'other', tags: ['mint', 'teaLike', 'earthy', 'roasted'] },
 ] as const
 
 export const bagPhoto = {

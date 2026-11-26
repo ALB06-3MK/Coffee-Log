@@ -58,6 +58,8 @@ Show the labeled range by the editable temperature field. For a fresh draft, use
 | Spice · توابل | Spiced · توابل, Cinnamon · قرفة, Cardamom · هيل |
 | Other · أخرى | Tea-like · شبيه بالشاي, Earthy · ترابي, Roasted · محمّص |
 
+The full bilingual chip taxonomy lives in `src/config.ts` and `src/i18n.ts`. When selecting a catalog bean, match only its published tasting notes to chips, using spelling aliases and the most specific matching phrase. Manual changes stay editable. Keep brew tasting independent of the bag.
+
 Ratings are optional integers from 1 to 5. History's rating filter matches the selected number exactly.
 
 ## Reference beans and recipe shortcuts

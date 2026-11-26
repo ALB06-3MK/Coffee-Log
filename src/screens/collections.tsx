@@ -12,6 +12,7 @@ import { formatDate } from '../i18n'
 import type { Message, Translate } from '../i18n'
 import { beanSchema, grinderSchema } from '../models'
 import type { Bean, FlavorTag, Grinder, Locale, QuickFreshness, ReferenceBean, RoastLevel } from '../models'
+import { bagFlavors, switchBagFlavors } from '../bag-flavors'
 import { readBagPhoto } from '../photo'
 import { applyReferenceFacts } from '../reference-beans'
 import type { ReferenceFact, ReferenceField } from '../reference-beans'
@@ -87,7 +88,7 @@ export function BeanForm({ source, preset, references, next, onSaved, locale, t 
     variety: previous?.variety ?? preset?.variety ?? '',
     process: previous?.process ?? preset?.process ?? '',
     roast: previous?.roast ?? preset?.roast ?? ('' as const),
-    body: previous?.body ?? '',
+    body: previous?.body ?? preset?.body ?? '',
     roaster: previous?.roaster ?? preset?.roaster ?? '',
   })
   const [referenceSource, setReferenceSource] = useState(previous?.referenceSource ?? preset?.sourceUrl)
@@ -100,7 +101,7 @@ export function BeanForm({ source, preset, references, next, onSaved, locale, t 
   const [roastedOn, setRoastedOn] = useState(
     previous?.freshness.kind === 'precise' ? previous.freshness.roastedOn : '',
   )
-  const [tags, setTags] = useState<FlavorTag[]>(previous?.bagTags ?? [])
+  const [tags, setTags] = useState<FlavorTag[]>(() => previous?.bagTags ?? bagFlavors(preset?.tastingNotes))
   const [photo, setPhoto] = useState(previous?.photo)
   const [photoError, setPhotoError] = useState(false)
   const [readingPhoto, setReadingPhoto] = useState(false)
@@ -119,11 +120,15 @@ export function BeanForm({ source, preset, references, next, onSaved, locale, t 
     const prior = lastReference ?? references.find((item) => item.sourceUrl === previous?.referenceSource)
     setDetails((current) => ({
       ...current,
+      body: current.body && current.body !== prior?.body ? current.body : bean.body ?? '',
       name: bean.name,
       origin: bean.origin,
       roaster: bean.roaster,
       ...applyReferenceFacts(current, bean, prior, editedFacts),
     }))
+    if (bean.sourceUrl !== prior?.sourceUrl) {
+      setTags(current => switchBagFlavors(current, prior?.tastingNotes, bean.tastingNotes))
+    }
     setLastReference(bean)
     setReferenceSource(bean.sourceUrl)
   }

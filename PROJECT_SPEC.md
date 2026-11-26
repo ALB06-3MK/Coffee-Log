@@ -122,7 +122,7 @@ M7 - FINAL QA AND HANDOFF
 
 ## CHANGELOG
 
-- 2026-11-26 — Catalog branch. Added source-listed tasting notes, process and body to bean cards, searchable roaster browsing, editable bean prefills, and a resumable public-store collector. See docs/reference-data.md for coverage.
+- 2026-11-26 — Catalog branch. Added automatic bilingual bag-flavor matching and source-listed tasting notes, process and body to bean cards, searchable roaster browsing, editable bean prefills, and a resumable public-store collector. See docs/reference-data.md for coverage.
 
 - 2026-11-26 — M1. Reverified the three existing robustness fixes and the storage and service worker checks. Recorded the full remaining local roadmap and migration handoff.
 
