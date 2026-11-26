@@ -30,6 +30,17 @@ export function roastFreshness(roastedOn: string, today = new Date()): Freshness
   return 'old'
 }
 
+export function roastWindow(roastedOn: string, method: keyof typeof coffee.peakDays, today = new Date()) {
+  const roasted = calendarDay(roastedOn)
+  const current = calendarDay(localDate(today))
+  if (roasted === undefined || current === undefined || roasted > current) return undefined
+  const days = current - roasted
+  const [start, end] = coffee.peakDays[method]
+  if (days < start) return 'resting'
+  if (days <= end) return 'peak'
+  return 'fading'
+}
+
 export function suggestedTemperature(roast: RoastLevel) {
   const [min, max] = coffee.temperatures[roast]
   return { min, max, value: Math.round((min + max) / 2) }

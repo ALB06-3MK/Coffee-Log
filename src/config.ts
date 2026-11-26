@@ -7,6 +7,7 @@ export const themes = ['system', 'light', 'dark'] as const
 export const ratings = [1, 2, 3, 4, 5] as const
 
 export const coffee = {
+  peakDays: { filter: [4, 28], espresso: [8, 35] },
   freshnessDays: { veryFresh: 7, fresh: 30, medium: 60 },
   temperatures: { light: [93, 96], medium: [90, 93], dark: [85, 90] },
   v60: {

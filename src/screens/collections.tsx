@@ -1,12 +1,12 @@
 import { Bean as BeanIcon, Camera, Pencil, Plus, Settings2, TimerReset } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { localDate, roastFreshness } from '../coffee'
+import { localDate, roastFreshness, roastWindow } from '../coffee'
 import {
   EmptyState, FlavorBadges, FlavorPicker, FormActions, FormErrors, InputField, issueLabels,
   PageHeading, Section, Segmented, SelectField,
 } from '../components'
-import { bagPhoto, quickFreshnessLevels, roastLevels } from '../config'
+import { coffee, bagPhoto, quickFreshnessLevels, roastLevels } from '../config'
 import { saveBean, saveGrinder } from '../db'
 import { formatDate } from '../i18n'
 import type { Message, Translate } from '../i18n'
@@ -55,6 +55,15 @@ export function BeansScreen({ beans, locale, t }: {
                     <bdi className="muted">{formatDate(bean.freshness.roastedOn, locale)}</bdi>
                   )}
                 </div>
+                <details>
+                  <summary className="button button-quiet">{t('peakAdvisor')}</summary>
+                  <p className="muted">{t('peakHint')}</p>
+                  {bean.freshness.kind === 'precise' ? (['filter', 'espresso'] as const).map(method => {
+                    const date = bean.freshness.kind === 'precise' && bean.freshness.roastedOn
+                    const status = date && roastWindow(date, method)
+                    return status && <p key={method}><strong>{t(method)}</strong> · {t(status)} · {t('peakDaysLabel')} <bdi>{coffee.peakDays[method].join('–')}</bdi></p>
+                  }) : <p>{t('peakDateNeeded')}</p>}
+                </details>
                 <p className="collection-process">
                   <bdi>{bean.variety}</bdi> · <bdi>{bean.process}</bdi>
                   {bean.roaster && <> · <bdi>{bean.roaster}</bdi></>}

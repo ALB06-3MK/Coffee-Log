@@ -17,6 +17,10 @@ Put the numeric values, seeds, and stable flavor taxonomy in `src/config.ts`. Te
 
 Day 60 belongs to Medium because that category explicitly includes 60. Quick mode is an estimate and does not track a date.
 
+## Approximate peak windows
+
+Filter days 4–28 and espresso days 8–35 are inclusive product defaults. Earlier days are resting and later days are fading. Show this only as general guidance from an exact roast date.
+
 ## Temperature
 
 | Roast | Suggested range | Starting value |

@@ -2,6 +2,8 @@
 
 The catalog worktree includes the first LEAP logging group. Verify quick logging from a history card and continue with sensory scoring from PROJECT_SPEC.md.
 
+LEAP 2 adds derived peak-window guidance. Verify both methods on a precisely dated bean and use the LEAP 2 list in the spec for remaining groups.
+
 ## First session
 
 1. Open Claude Code at the Coffee Log repository root.
