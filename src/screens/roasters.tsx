@@ -5,7 +5,7 @@ import type { ReferenceBean } from '../models'
 import { searchText } from '../reference-beans'
 import { paths } from '../routes'
 
-type Row = { label: string; hint: string; href: string; search: string }
+type Row = { bean?: ReferenceBean; label: string; hint: string; href: string; search: string }
 const rowHeight = 84
 const viewport = 420
 
@@ -28,7 +28,7 @@ function CatalogList({ rows, t }: { rows: Row[]; t: Translate }) {
 
 export function Roasters({ references, roaster, t }: { references: readonly ReferenceBean[]; roaster?: string; t: Translate }) {
   const [query, setQuery] = useState('')
-  const rows = useMemo(() => {
+  const rows = useMemo<Row[]>(() => {
     const groups = new Map<string, ReferenceBean[]>()
     for (const bean of references) {
       const id = searchText(bean.roaster)
@@ -37,7 +37,7 @@ export function Roasters({ references, roaster, t }: { references: readonly Refe
       else groups.set(id, [bean])
     }
     if (roaster) return (groups.get(roaster) ?? []).map(bean => ({
-      label: bean.name, hint: [bean.origin, bean.weightsG?.length ? bean.weightsG.join(' / ') + ' ' + t('grams') : '', t('catalogAdd')].filter(Boolean).join(' · '),
+      bean, label: bean.name, hint: [bean.origin, bean.weightsG?.length ? bean.weightsG.join(' / ') + ' ' + t('grams') : '', t('catalogAdd')].filter(Boolean).join(' · '),
       href: paths.addFromCatalog(bean.sourceUrl), search: searchText([bean.name, bean.origin, bean.variety, bean.process].join(' ')),
     }))
     return Array.from(groups, ([id, beans]) => ({
@@ -52,7 +52,20 @@ export function Roasters({ references, roaster, t }: { references: readonly Refe
     {roaster && <a className="button button-secondary" href={paths.roasters}>{t('roasters')}</a>}
     <PageHeading title={title ?? t('roasters')} />
     <InputField label={t('catalogSearch')} type="search" value={query} onChange={e => setQuery(e.target.value)} />
-    {filtered.length ? <CatalogList key={term} rows={filtered} t={t} /> :
+    {filtered.length && roaster ? <ul className="grid gap-3">
+      {filtered.map(row => <li key={row.href} style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 11rem' }}>
+        <a href={row.href} className="panel block p-4 text-start">
+          <h2 className="border-b border-current/20 pb-2 text-xl font-bold leading-relaxed"><bdi>{row.label}</bdi></h2>
+          <dl className="mt-2 grid gap-1">
+            {row.bean?.tastingNotes?.length ? <div><dt className="inline font-bold">{t('catalogTasting')} </dt>
+              <dd className="inline">{row.bean.tastingNotes.join(t('catalogNotesSeparator'))}</dd></div> : null}
+            {row.bean?.process && <div><dt className="inline font-bold">{t('process')} </dt><dd className="inline">{row.bean.process}</dd></div>}
+            {row.bean?.body && <div><dt className="inline font-bold">{t('body')} </dt><dd className="inline">{row.bean.body}</dd></div>}
+          </dl>
+          <small className="mt-2 block">{row.hint}</small>
+        </a>
+      </li>)}
+    </ul> : filtered.length ? <CatalogList key={term} rows={filtered} t={t} /> :
       <p>{t('catalogEmpty')} <a href={paths.addBean}>{t('addBean')}</a></p>}
   </div>
 }

@@ -40,6 +40,8 @@ export const referenceBeansSchema = z.array(z.object({
   roaster: requiredText,
   origin: z.string(),
   region: z.string().optional(),
+  tastingNotes: z.array(requiredText).optional(),
+  body: requiredText.optional(),
   roasterEn: z.string().optional(),
   sources: z.array(z.object({ site: requiredText, url: sourceUrl })).optional(),
   weightsG: z.array(positiveNumber).optional(),

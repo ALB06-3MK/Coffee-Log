@@ -4,11 +4,14 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from crawl_catalog import CACHE, OUTPUT, ROOT
+from crawl_catalog import CACHE, ROOT
+
+
+from catalog_tasting import enrich
 
 
 def main():
-    catalog = json.loads(OUTPUT.read_text(encoding="utf8"))
+    catalog = enrich()
     report = json.loads((CACHE / "report.json").read_text(encoding="utf8"))
     audit = json.loads((CACHE / "audit.json").read_text(encoding="utf8"))
     stores = ["modernsupply.com.sa", "wtr.sa"]

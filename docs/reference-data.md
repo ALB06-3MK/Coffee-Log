@@ -47,6 +47,8 @@ python -B scripts/catalog_coverage.py
 python -B -m unittest discover -s scripts
 ```
 
+The coverage command also enriches bean cards from cached product detail pages. Run `python -B scripts/catalog_tasting.py` for this offline step alone. Cards display labeled tasting notes, processing and body when available.
+
 The full collector reads sitemaps and Modern Supply’s specialty navigation, follows category pagination, and reads public detail documents. WTR uses Playwright’s request client to fetch server-rendered product metadata. Interrupted runs reuse gzip-compressed responses in the ignored data/cache directory. Start with an empty cache for a fresh inventory. The audit bypasses the cache for the sampled products. Rerun the coverage report after every refresh. The former 12-per-store generator above builds a small sample only.
 
 Origin may be blank for blends or listings without country information. The search index folds Arabic spelling variants while display names keep their original spelling. Cross-store matching uses roaster and bean names with compatible origin, variety, process and roast. Separate spellings and ambiguous lots can remain separate.
