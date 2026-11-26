@@ -66,36 +66,27 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Current status
 
-- LEAP 3 verifies independently created v1 data against the current production database and tests complete journal backup round trips.
+- Local catalog branch. The Arabic-first offline PWA logs hot/iced V60 and espresso and supports editable repeats, one-tap Quick Log, grinders, ratings, bag photos, optional tasting tags and method-specific peak guidance. History supports filtering, comparison and print/PDF. Settings exports JSON or CSV and restores validated JSON in one transaction.
+- The local roaster catalog supports search, editable bean prefills and published tasting-note matching. See [reference-data.md](docs/reference-data.md) for measured coverage, sources and gaps. Personal ranked recipes are available on the brew form. The guided recipe library and timer remain roadmap items.
+- Production Dexie and backup formats are v1. Tests reopen an independently seeded v1 database, exercise a test-only future upgrade, and compare complete records after exporting and restoring JSON. The large-history browser suite checks 5,000 brews, 5,000 synthetic catalog rows, Arabic mobile layout, keyboard focus, direct and editable repeats, backup validation and offline reload.
+- Run the [handoff commands](docs/CLAUDE_CODE_MIGRATION.md) from the catalog worktree. See [USER_GUIDE.md](USER_GUIDE.md) for the Arabic guide.
 
-- Bean cards and the brew journal support local print/PDF. Settings also exports brew CSV.
-- LEAP 2 starts with method-specific peak guidance on saved bean cards. It derives its result locally from the precise roast date.
+### Local QA results
 
-- LEAP 1 Quick Log adds direct saving and optional inline adjustments on history cards and detail pages. New brew pickers prioritize the most recently used beans and grinders. Database and backup remain v1.
-
-- Personal app roadmap M1 is verified. M2 through M7 await implementation. The baseline has 44 passing Vitest tests and nine passing Python tests.
-
-- Phases 1 and 2 are complete. Use `npm ci` and `npm run dev` from the repository root, or `npm run build` followed by `npm run preview` to test the production PWA.
-- Beans and grinders support creation and editing. The journal supports hot and iced V60, espresso, bilingual tasting chips, ratings, history filters, detail, edit, and repeat.
-- The production app includes an Arabic install manifest and local fonts, images, and icons in the service worker cache. Settings contains persisted language and theme choices and a validated, atomic backup restore.
-- The offline reference snapshot contains 24 entries, split evenly between the two stores. See [reference-data instructions](docs/reference-data.md) for policy review, regeneration, and Python tests. No sampled listing exposed qualifying numeric brew measurements. Best Recipe therefore shows personal brews for the shipped catalog.
-- Both local recipe shortcuts and the autocomplete work offline once the production service worker has activated. Edge checks covered editable autofill, ranked recipes, repeat and comparison, offline suggestions, and the source-link branch with a numeric recipe fixture.
-- Catalog switches preserve manual fact edits. New brew temperature follows the final bean roast. Restores normalize UTC timestamps to milliseconds, and History and Repeat Last Brew use chronological order. The collector accepts the Arabic espresso heading and decimal measurements.
-- IndexedDB remains at version 1, with a tested example of upgrading a populated journal. Mobile Edge verified that malformed, incomplete, and wrong-version backups show an error and preserve local data.
-- Open tabs check for a PWA update when online and visible and offer reload after a new worker takes control. The production update test preserved a draft until reload and then loaded the new page offline. See [REVIEW.md](REVIEW.md).
-- Typecheck, lint, 44 Vitest tests, nine Python tests, and the production build pass.
-- The [README](README.md) documents local setup, offline preview, and HTTPS deployment to Netlify or Vercel. The [Claude Code migration note](docs/CLAUDE_CODE_MIGRATION.md) contains the first-session checklist and review-only settings and skill drafts.
-- The production build was verified locally in Edge. Installation from a live HTTPS deployment and device-specific browser behavior can be checked after choosing a host.
+- Clean install, typecheck, ESLint, 55 Vitest tests, 15 Python tests, production build and the Playwright suite pass. The browser check uses an isolated 360 × 800 Edge profile with reduced motion and Arabic RTL.
+- With 5,000 brews and 5,000 synthetic catalog entries, the final populated history reload took 453 ms, one-tap logging took 419 ms, and catalog search plus opening a roaster took 85 ms. Earlier runs under heavier host load took up to 1.2 s, 1.1 s and 0.25 s respectively. The suite verifies bounded row counts and reaches the last history entry.
+- Lighthouse 13.6 mobile home accessibility scored 100. Three consecutive cold audits of the final production build scored 93, 91 and 93 for performance and 100 each for accessibility. Earlier development runs on this host varied from 59 to 85; compare several runs under comparable load. Lighthouse 11.7.1 scored the PWA 100 in a separate one-time check. The locked Lighthouse version reports performance and accessibility. Production smoke covers service-worker control and offline reload with saved data.
+- Checks include a real backup download and restore, an invalid import, keyboard focus, an empty bean collection, primary page widths and console errors during the brew flow. Automated checks do not cover every assistive technology, error condition or device.
 
 ## Next steps
 
-- LEAP 3: benchmark 5,000 brews, run repeatable production browser checks and Lighthouse, and refresh the Arabic user guide and handoff.
+- Repeat mobile regression checks after changes. Use `node scripts/audit-mobile.mjs` with the built local app and inspect LCP and main-thread blocking under the default mobile simulation. A diagnostic trace included GPU tasks and unattributed tasks. Add timer and recipe-library smoke paths as those screens ship. Broader screen-reader and physical-device coverage remains open.
 
 - LEAP 2 pending: starter recipe library with editable favorites, guided timers, coordinated scaling, palate and catalog matches, heatmap and consistency insights, daily cup counts and optional caffeine, and cafe visits with search and backup. Cost trends depend on LEAP 1 cost capture. AeroPress logging depends on expanded methods.
 
 - LEAP 1 remaining groups: optional sensory scores and radar, additional method templates and advanced fields, equipment defaults, water presets, extraction yield, compressed brew photos and backup size warning, per-cup cost and currency, and per-method field visibility. Each persisted model change needs a tested versioned Dexie upgrade. Keep Advanced collapsed initially.
 
-Start M2 from the local after-m1 tag. Inventory the shared styling in src/styles.css and the controls in src/components.tsx, then implement the redesign across all screens. Complete the following milestones in order. For each, run typecheck, lint, Vitest, build and Python tests, exercise affected UI paths, update this spec, commit locally and tag after-m<N>. Keep all assets bundled and all Git operations local.
+For the remaining redesign roadmap, use the current catalog tip as the starting point. Inventory the shared styling in src/styles.css and the controls in src/components.tsx, then implement the redesign across all screens. Complete the following milestones in order. For each, run typecheck, lint, Vitest, build and Python tests, exercise affected UI paths, update this spec, commit locally and tag after-m<N>. Keep all assets bundled and all Git operations local.
 
 M2 - DESIGN SYSTEM AND FULL REDESIGN
 - Design tokens (color, type scale, spacing, radius, shadow) in one place; light + dark themes; warm premium coffee palette; self-hosted Arabic font (IBM Plex Sans Arabic or Tajawal) with a clean Latin pairing.
@@ -134,6 +125,10 @@ M7 - FINAL QA AND HANDOFF
 - Handoff: PROJECT_SPEC.md "Current status" and docs/CLAUDE_CODE_MIGRATION.md match the real repo and list the exact first commands for a fresh Claude Code session.
 
 ## CHANGELOG
+
+- 2026-11-26 — Added the Arabic guide and fresh-session commands, replaced stale status counts and recorded measured results and outstanding QA.
+- 2026-11-26 — Added mobile Lighthouse, improved history startup and route focus, and verified Arabic mobile layout and error handling.
+- 2026-11-26 — Added reproducible offline Playwright flows and a dev-only large-data benchmark. Long brew histories and roaster bean lists render a measured window of rows.
 
 - 2026-11-26 — Added production v1 compatibility and complete JSON export/restore regressions.
 

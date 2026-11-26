@@ -52,3 +52,7 @@ The bundled [coffee photo](public/coffee-hero.jpg) was generated with the built-
 > Photorealistic editorial specialty coffee photography for a wide banner in a premium Arabic coffee journal web app. Landscape 3:2 composition that will be used as a wide website hero crop. On the LEFT half, an amber clear ribbed glass V60 pour-over dripper with a natural paper filter sits on a small clear glass carafe containing dark coffee, on a dark walnut counter. A small scattering of roasted beans in the foreground near the lower left. Framing is close and slightly above countertop level, with the dripper and carafe completely visible, principally around 30% from the left edge and the middle vertical 55% of the photo. Warm copper sunlight grazes the glass from the upper left, creating beautiful refractions, while the RIGHT half falls smoothly into a dark even espresso-brown shadow, very quiet for overlaid Arabic text. Contemporary coffee editorial, natural materials, high photographic detail, intimate morning atmosphere. No typography, no logo, no graphics, no people, no decorative frame, no cold colors.
 
 </details>
+
+## Arabic user guide
+
+[دليل استخدام سجل القهوة](USER_GUIDE.md)

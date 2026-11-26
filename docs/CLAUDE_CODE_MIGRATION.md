@@ -1,18 +1,25 @@
 # Claude Code migration
 
-The catalog worktree includes the first LEAP logging group. Verify quick logging from a history card and continue with sensory scoring from PROJECT_SPEC.md.
-
-Test print/PDF from a bean card and Settings, and CSV from Settings.
-
-LEAP 2 adds derived peak-window guidance. Verify both methods on a precisely dated bean and use the LEAP 2 list in the spec for remaining groups.
-
 ## First session
 
-1. Open Claude Code at the Coffee Log repository root.
-2. Ask it to read `AGENTS.md` and `PROJECT_SPEC.md` and summarize the current status, the next milestone, and any unresolved checks.
-3. Run `npm ci` on a fresh checkout. Then run `npm run typecheck`, `npm run lint`, `npm run test`, and `npm run build`. Compare the results with the spec before making changes.
+Open the local catalog worktree, read AGENTS.md, PROJECT_SPEC.md and docs/, then summarize Current status and Next steps. Confirm the branch before changing files. With Node 22.12+ on a supported release, Python 3.10+ and Microsoft Edge installed, run these commands from PowerShell. The browser suites create temporary profiles and local preview servers.
 
-The build uses the committed reference catalog. For catalog changes, use the separate [Python refresh and test commands](reference-data.md) after reviewing the store policies. The npm scripts and draft hook are unchanged.
+```powershell
+Set-Location -LiteralPath 'D:\Coffee Log Catalog'
+git status --short --branch
+npm ci
+npm run typecheck
+npm run lint
+npm run test
+python -B -m unittest discover -s scripts
+npm run build
+node scripts/smoke.mjs
+node scripts/audit-mobile.mjs
+```
+
+Expected results here are 55 Vitest and 15 Python tests plus passing Playwright. The mobile Lighthouse runner fails its threshold if either performance or accessibility is below 90. Final cold mobile runs passed on this host (performance 93, 91, 93; accessibility 100). See PROJECT_SPEC.md for measured results before changing code. Timer and recipe-library screens are still planned.
+
+Use `npm run dev` for editing or `npm run preview` to open the production build. To use installed Chrome for browser checks set `$env:BROWSER_CHANNEL='chrome'`. The smoke test generates synthetic data in its isolated profile. To write equivalent fixtures to a new directory, run `node scripts/seed-performance.mjs ./local-test-fixtures`. See [the Arabic guide](../USER_GUIDE.md), [catalog refresh instructions](reference-data.md) and [database migration notes](database-migrations.md).
 
 Claude Code v2.1.277 and later can load `AGENTS.md` by default if there is no applicable `CLAUDE.md` or `CLAUDE.local.md` in the working directory or its parents. Read the file explicitly if your version or settings skip it. If you later add a root `CLAUDE.md`, put `@AGENTS.md` on its own line to import the shared instructions. [Claude Code project instructions](https://code.claude.com/docs/en/memory#when-claude-code-reads-agentsmd)
 
