@@ -91,3 +91,7 @@ disable-model-invocation: true
 
 - If scoped rules become useful, add pointers from `.claude/rules/` to `docs/domain-rules.md` for coffee logic and `docs/ui-rules.md` for screens and styles. Keep `docs/workflow.md` available to every agent through `AGENTS.md`.
 - A single session and the repository docs are sufficient for this project. Skip extra subagents and agent-memory folders.
+
+## Local milestone handoff
+
+The D: checkout has completed M1 of the personal app roadmap. Begin with the first-session commands above, then run `python -B -m unittest discover -s scripts`. Read the full M2–M7 acceptance criteria under Next steps in PROJECT_SPEC.md. Begin M2 with the shared tokens and controls. Keep commits and milestone tags local.

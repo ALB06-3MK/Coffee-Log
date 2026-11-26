@@ -21,3 +21,7 @@ This group contained a placeholder for notes.
 For the first deployment of this fix, reopen or reload an existing tab once to load the new update UI. These checks used a local production build in Edge. Live hosting and other browsers are outside this verification.
 
 Typecheck, lint, all 44 Vitest tests, all nine Python tests, and the production build passed.
+
+## M1 recheck on 2026-11-26
+
+No issue found in the existing catalog-switch, timestamp, or Arabic recipe regressions. Typecheck, lint, production build, 44 Vitest tests and nine Python tests passed. No issue found in the versioned Dexie upgrade, invalid backup rejection, or replacement-worker handling covered above. The browser observations are from the preceding review. The Arabic placeholder supplied no additional issue to reproduce.

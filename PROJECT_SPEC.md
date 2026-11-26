@@ -66,6 +66,8 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Current status
 
+- Personal app roadmap M1 is verified. M2 through M7 await implementation. The baseline has 44 passing Vitest tests and nine passing Python tests.
+
 - Phases 1 and 2 are complete. Use `npm ci` and `npm run dev` from the repository root, or `npm run build` followed by `npm run preview` to test the production PWA.
 - Beans and grinders support creation and editing. The journal supports hot and iced V60, espresso, bilingual tasting chips, ratings, history filters, detail, edit, and repeat.
 - The production app includes an Arabic install manifest and local fonts, images, and icons in the service worker cache. Settings contains persisted language and theme choices and a validated, atomic backup restore.
@@ -80,11 +82,47 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Next steps
 
-1. For a fresh checkout or agent handoff, read `AGENTS.md` and this spec, install dependencies, and rerun typecheck, lint, tests, and build.
-2. For schema changes, follow the [tested upgrade path](docs/database-migrations.md) and preserve v1 JSON restore compatibility. When refreshing the reference snapshot, review both stores' current policies and verify the generated diff. Preserve existing local brews, photos, and v1 backups.
-3. The next individual brewing tools are configurable timers and recipe sharing. Phase 3 trends and community features remain planned.
+Start M2 from the local after-m1 tag. Inventory the shared styling in src/styles.css and the controls in src/components.tsx, then implement the redesign across all screens. Complete the following milestones in order. For each, run typecheck, lint, Vitest, build and Python tests, exercise affected UI paths, update this spec, commit locally and tag after-m<N>. Keep all assets bundled and all Git operations local.
+
+M2 - DESIGN SYSTEM AND FULL REDESIGN
+- Design tokens (color, type scale, spacing, radius, shadow) in one place; light + dark themes; warm premium coffee palette; self-hosted Arabic font (IBM Plex Sans Arabic or Tajawal) with a clean Latin pairing.
+- Reusable components (buttons, cards, chips, inputs, sheets, toasts, segmented controls), bottom navigation, large numeric typography for dose/ratio/time.
+- Custom SVG illustration set: V60 dripper, espresso cup, coffee bean, grinder, kettle, plus warm empty states for every list. App icon incl. maskable variants, splash/theme colors.
+- Brew screen: a hero summary card with the live ratio, method switch, steppers for numbers (tap +/-, long-press repeat), freshness badges on beans, star rating with satisfying feedback, subtle transitions, haptics where supported, a short first-run onboarding.
+- Redesign every existing screen with these components.
+
+M3 - TIMERS
+- V60 step timer: schedule generated from dose, mode (hot/iced) and pours count, editable per brew (defaults in config, e.g. bloom ~2x dose for ~35s, then even pours to the target total). Each step shows target cumulative weight and time; current step highlighted.
+- Espresso timer: start/stop with a live 27-35s band (color-coded); result fills the brew's time field.
+- Big readable display, screen wake lock, sound + vibration cues (toggle in Settings), offline. Use clock timestamps, not setInterval counting, so it stays correct when backgrounded.
+- Works with or without a saved recipe; "Start brew" from a saved or repeated brew prefills everything; schedules save with a recipe.
+- Tests with an injectable clock.
+
+M4 - BEANS: KNOWLEDGE, INVENTORY, CATALOG
+- Bundled curated knowledge base (Arabic + English): origins with regions, common varieties (e.g. Heirloom, Geisha, Caturra, Bourbon, SL28), processes (washed, natural, honey, anaerobic), typical flavor notes. Use it for smart autocomplete and for suggesting flavor tags. Mark it as general guidance.
+- Bean detail page: freshness timeline with a "peak window" indicator from roast date, best-rated brews, full brew history, notes.
+- Inventory: optional bag weight; each brew deducts its dose; remaining grams and a "running low" indicator; archive finished bags.
+- Expand the reference catalog via scripts/build_reference.py: more pages and roasters from the two stores, strictly within each site's robots.txt/terms, 1 request/second, factual fields only (roaster, bean name, origin, variety/process/roast level, roast date, source URL). Never copy descriptions or photos. Document how to refresh it. The app must work fine if the catalog is missing or malformed.
+
+M5 - DIAL-IN, INSIGHTS, SHARING
+1. Dial-in helper on the brew result: user picks Sour / Bitter / Weak / Harsh (espresso also: too fast / too slow); suggest ONE change at a time (grind, temp, ratio, time). Rules in docs/domain-rules.md, editable in config, framed as suggestions.
+2. Insights with lightweight SVG charts (no heavy libraries): rating trend, average by method, best recipe per bean, most-used beans, grind setting vs rating per grinder, brews per week.
+3. Sharing without a backend: a share card rendered to an image via canvas (Web Share API with download fallback) and a "recipe code" (compact JSON, copy/paste or a link with data in the URL hash) importable after validation. Never include photos or personal notes unless the user opts in.
+Do NOT build community or accounts features.
+
+M6 - EDITING AND DATA POWER
+- Everything editable: beans, grinders, brews, recipes, tags. Deleting shows an undo toast (soft delete). Duplicate anywhere it makes sense.
+- Global search across beans, brews and notes; favorites/pinned recipes; custom flavor tags.
+- Backup: JSON (with photos, as now) plus a CSV export of brews. Restore stays validated and confirmed. Remind about backups when the last export is old (configurable).
+
+M7 - FINAL QA AND HANDOFF
+- Accessibility pass (contrast, focus, labels, reduced motion), Lighthouse check, 360px layout check, RTL and Arabic copy consistency, loading/empty/error states everywhere, performance (lazy-load charts and heavy screens).
+- Local run docs: how to run dev, preview the production build, and open it from a phone over the local network (and what will not work without HTTPS, e.g. installing as a PWA).
+- Handoff: PROJECT_SPEC.md "Current status" and docs/CLAUDE_CODE_MIGRATION.md match the real repo and list the exact first commands for a fresh Claude Code session.
 
 ## CHANGELOG
+
+- 2026-11-26 — M1. Reverified the three existing robustness fixes and the storage and service worker checks. Recorded the full remaining local roadmap and migration handoff.
 
 - 2026-11-21 — Milestone 5. Documented and tested a Dexie upgrade, verified backup rejection in the app, and added a reload prompt to recover stale open tabs after service worker updates. Recorded the checks in REVIEW.md.
 - 2026-11-21 — Milestone 4. Fixed stale catalog facts during bean entry, mixed-precision restore timestamps and brew ordering, and Arabic espresso recipe parsing. Added regressions for all three fixes.
