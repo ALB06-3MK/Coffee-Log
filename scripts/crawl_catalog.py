@@ -262,11 +262,16 @@ def main():
         report[base] = dict(counts)
     if args.audit:
         sample = random.Random(20261126).sample(json.loads(OUTPUT.read_text(encoding="utf8")), 20)
+        audit = []
         for row in sample:
             html = reader.read(row["sourceUrl"], fresh=True)
             product = next((n for n in ProductPage(html).structured if n.get("@type") == "Product"), {})
             live, reason = parse_item(product.get("name", ""), row["sourceUrl"], row["roaster"], html)
-            print(row["sourceUrl"], reason or [f for f in ("name","origin","region","variety","process","roast","roastedOn") if live.get(f) != row.get(f)], flush=True)
+            fields = ("name", "roaster", "origin", "region", "variety", "process", "roast", "roastedOn")
+            differences = [f for f in fields if live and live.get(f) != row.get(f)]
+            audit.append({"url": row["sourceUrl"], "name": row["name"], "differences": differences, "error": reason})
+            print(row["name"], reason or differences, flush=True)
+        (CACHE/"audit.json").write_text(json.dumps(audit, ensure_ascii=False), encoding="utf8")
     else:
         existing = json.loads(OUTPUT.read_text(encoding="utf8"))
         seen = {r["sourceUrl"] for r in rows}

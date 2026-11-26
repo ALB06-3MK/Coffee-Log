@@ -122,6 +122,8 @@ M7 - FINAL QA AND HANDOFF
 
 ## CHANGELOG
 
+- 2026-11-26 — Catalog branch. Added searchable roaster browsing, editable bean prefills, and a resumable public-store collector. See docs/reference-data.md for coverage.
+
 - 2026-11-26 — M1. Reverified the three existing robustness fixes and the storage and service worker checks. Recorded the full remaining local roadmap and migration handoff.
 
 - 2026-11-21 — Milestone 5. Documented and tested a Dexie upgrade, verified backup rejection in the app, and added a reload prompt to recover stale open tabs after service worker updates. Recorded the checks in REVIEW.md.
