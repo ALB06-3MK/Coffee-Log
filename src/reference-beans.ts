@@ -20,8 +20,22 @@ export function applyReferenceFacts(
   return { variety: value('variety'), process: value('process'), roast: value('roast') }
 }
 
-function searchText(text: string) {
-  return text.normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu, '').trim().replace(/\s+/g, ' ')
+export function searchText(text: string) {
+  return text.normalize('NFKD').toLowerCase().replace(/[\p{M}ـ]/gu, '').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim().replace(/\s+/g, ' ')
+}
+
+type Indexed = { bean: ReferenceBean } & Record<ReferenceField, string>
+const indexes = new WeakMap<readonly ReferenceBean[], Indexed[]>()
+function indexFor(references: readonly ReferenceBean[]) {
+  let index = indexes.get(references)
+  if (!index) {
+    index = references.map(bean => ({
+      bean, name: searchText(bean.name), origin: searchText(bean.origin),
+      roaster: searchText(bean.roaster + ' ' + (bean.roasterEn ?? '')),
+    }))
+    indexes.set(references, index)
+  }
+  return index
 }
 
 export function referenceSuggestions(references: readonly ReferenceBean[], field: ReferenceField, input: string) {
@@ -29,10 +43,12 @@ export function referenceSuggestions(references: readonly ReferenceBean[], field
   if (!query) return []
   const prefixes: ReferenceBean[] = []
   const matches: ReferenceBean[] = []
-  for (const bean of references) {
-    const name = searchText(bean[field])
+  for (const item of indexFor(references)) {
+    const { bean } = item
+    const name = item[field]
     if (name.startsWith(query)) prefixes.push(bean)
-    else if (name.includes(query)) matches.push(bean)
+    else if (matches.length < 6 && name.includes(query)) matches.push(bean)
+    if (prefixes.length === 6) break
   }
   return [...prefixes, ...matches].slice(0, 6)
 }
@@ -40,6 +56,13 @@ export function referenceSuggestions(references: readonly ReferenceBean[], field
 export async function loadReferenceBeans(signal: AbortSignal): Promise<ReferenceBean[]> {
   const response = await fetch(import.meta.env.BASE_URL + 'reference-beans.json', { signal })
   if (!response.ok) return []
-  const parsed = referenceBeansSchema.safeParse(await response.json())
-  return parsed.success ? parsed.data : []
+  return parseCatalog(await response.json())
+}
+
+export function parseCatalog(raw: unknown): ReferenceBean[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap(row => {
+    const result = referenceBeansSchema.element.safeParse(row)
+    return result.success ? [result.data] : []
+  })
 }

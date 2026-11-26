@@ -38,7 +38,11 @@ const referenceRecipe = z.object({
 export const referenceBeansSchema = z.array(z.object({
   name: requiredText,
   roaster: requiredText,
-  origin: requiredText,
+  origin: z.string(),
+  region: z.string().optional(),
+  roasterEn: z.string().optional(),
+  sources: z.array(z.object({ site: requiredText, url: sourceUrl })).optional(),
+  weightsG: z.array(positiveNumber).optional(),
   variety: requiredText.optional(),
   process: requiredText.optional(),
   roast: z.enum(roastLevels).optional(),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ReferenceBean } from './models'
 import { referenceBeansSchema } from './models'
 import { suggestedTemperature } from './coffee'
-import { applyReferenceFacts, referenceSuggestions } from './reference-beans'
+import { applyReferenceFacts, parseCatalog, referenceSuggestions, searchText } from './reference-beans'
 
 const beans: ReferenceBean[] = [
   { name: 'Washed Colombia', roaster: 'Example Coffee', origin: 'كولومبيا', sourceUrl: 'https://example.org/first' },
@@ -54,4 +54,10 @@ describe('reference beans', () => {
     expect(referenceBeansSchema.safeParse([{ ...beans[0], recipe: { method: 'v60', temperatureC: 92 } }]).success).toBe(true)
     expect(referenceBeansSchema.safeParse([{ ...beans[0], sourceUrl: 'javascript:alert(1)' }]).success).toBe(false)
   })
+})
+
+it('normalizes Arabic spelling and keeps valid rows in a partial snapshot', () => {
+  expect(searchText('إِثيوبيا ندى زهرة')).toBe(searchText('اثيوبيا ندي زهره'))
+  expect(parseCatalog([beans[0], null, { name: 'broken' }])).toEqual([beans[0]])
+  expect(parseCatalog({})).toEqual([])
 })

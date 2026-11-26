@@ -25,6 +25,7 @@ export function BeansScreen({ beans, locale, t }: {
   return (
     <div className="page-stack">
       <PageHeading title={t('beans')} subtitle={t('beansSubtitle')} action={beans.length ? add : undefined} />
+      <a className="button button-secondary" href={paths.roasters}>{t('roasters')}</a>
       {beans.length ? (
         <ul className="collection-grid">
           {beans.map((bean) => {
@@ -74,23 +75,23 @@ const beanFields = [
 
 const quickLabels = { fresh: 'quickFresh', medium: 'quickMedium', old: 'quickOld' } as const
 
-export function BeanForm({ source, references, next, onSaved, locale, t }: {
-  source?: Bean; references: readonly ReferenceBean[]; next: string
+export function BeanForm({ source, preset, references, next, onSaved, locale, t }: {
+  source?: Bean; preset?: ReferenceBean; references: readonly ReferenceBean[]; next: string
   onSaved: (message: Message) => void; locale: Locale; t: Translate
 }) {
   const [previous] = useState(source)
   const [details, setDetails] = useState({
-    name: previous?.name ?? '',
-    origin: previous?.origin ?? '',
-    region: previous?.region ?? '',
-    variety: previous?.variety ?? '',
-    process: previous?.process ?? '',
-    roast: previous?.roast ?? ('' as const),
+    name: previous?.name ?? preset?.name ?? '',
+    origin: previous?.origin ?? preset?.origin ?? '',
+    region: previous?.region ?? preset?.region ?? '',
+    variety: previous?.variety ?? preset?.variety ?? '',
+    process: previous?.process ?? preset?.process ?? '',
+    roast: previous?.roast ?? preset?.roast ?? ('' as const),
     body: previous?.body ?? '',
-    roaster: previous?.roaster ?? '',
+    roaster: previous?.roaster ?? preset?.roaster ?? '',
   })
-  const [referenceSource, setReferenceSource] = useState(previous?.referenceSource)
-  const [lastReference, setLastReference] = useState<ReferenceBean>()
+  const [referenceSource, setReferenceSource] = useState(previous?.referenceSource ?? preset?.sourceUrl)
+  const [lastReference, setLastReference] = useState<ReferenceBean | undefined>(preset)
   const [editedFacts, setEditedFacts] = useState<Partial<Record<ReferenceFact, true>>>({})
   const [kind, setKind] = useState<Bean['freshness']['kind']>(previous?.freshness.kind ?? 'quick')
   const [quick, setQuick] = useState<QuickFreshness | ''>(

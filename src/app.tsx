@@ -17,6 +17,7 @@ import { BrewForm } from './screens/brew-form'
 import { BeanForm, BeansScreen, GrinderForm, GrindersScreen } from './screens/collections'
 import { BrewDetails, emptyHistoryFilters, HistoryScreen } from './screens/history'
 import type { HistoryFilters } from './screens/history'
+import { Roasters } from './screens/roasters'
 import { SettingsScreen } from './screens/settings'
 
 const darkMediaQuery = '(prefers-color-scheme: dark)'
@@ -104,7 +105,7 @@ export function App() {
   const [status, setStatus] = useState<{ message: Message }>()
   const [updateReady, setUpdateReady] = useState(false)
   const [references, setReferences] = useState<ReferenceBean[]>()
-  const needsReferences = route.page === 'bean-form' || route.page === 'brew-form'
+  const needsReferences = route.page === 'bean-form' || route.page === 'brew-form' || route.page === 'roasters'
   const mainRef = useRef<HTMLElement>(null)
   const ready = journal !== undefined
 
@@ -186,7 +187,7 @@ export function App() {
               onClick={() => window.location.reload()}>{t('reloadApp')}</button>
           </div>
         )}
-        {journal === undefined ? <p role="status" className="loading">{t('loading')}</p> : journal === null ? (
+        {(journal === undefined || (route.page === 'bean-form' && route.source && !references) || (route.page === 'roasters' && !references)) ? <p role="status" className="loading">{t('loading')}</p> : journal === null ? (
           <>
             <PageHeading title={t('appName')} />
             <EmptyState title={t('storageUnavailable')} description="" icon={<CircleAlert size={30} />}
@@ -226,12 +227,14 @@ function JournalScreen({ route, journal, filters, references, onFilters, onStatu
   switch (route.page) {
     case 'history':
       return <HistoryScreen beans={beans} brews={brews} filters={filters} onFilters={onFilters} locale={locale} t={t} />
+    case 'roasters':
+      return <Roasters references={references} roaster={route.group} t={t} />
     case 'beans':
       return <BeansScreen beans={beans} locale={locale} t={t} />
     case 'bean-form': {
       const bean = beans.find((item) => item.id === route.id)
       if (route.id && !bean) return missing()
-      return <BeanForm source={bean} references={references} next={route.next === 'brew' ? paths.newBrew : paths.beans}
+      return <BeanForm preset={references.find(item => item.sourceUrl === route.source)} source={bean} references={references} next={route.next === 'brew' ? paths.newBrew : paths.beans}
         onSaved={onStatus} locale={locale} t={t} />
     }
     case 'grinders':

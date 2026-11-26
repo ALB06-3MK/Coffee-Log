@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -6,6 +7,12 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'catalog-instructions',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'docs/reference-data.md', source: readFileSync('docs/reference-data.md') })
+      },
+    },
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
@@ -31,7 +38,7 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         skipWaiting: true,
-        globPatterns: ['**/*.{js,css,html,png,jpg,woff2,woff,webmanifest}', 'reference-beans.json'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,woff2,woff,webmanifest}', 'reference-beans.json', 'docs/reference-data.md'],
       },
     }),
   ],

@@ -7,6 +7,9 @@ export const paths = {
   editBrew: (id: string) => '#/brew/' + encodeURIComponent(id) + '/edit',
   repeatBrew: (id: string) => '#/brew/' + encodeURIComponent(id) + '/repeat',
   beans: '#/beans',
+  roasters: '#/roasters',
+  roaster: (group: string) => '#/roasters?' + new URLSearchParams({ group }),
+  addFromCatalog: (source: string) => '#/beans/new?' + new URLSearchParams({ source }),
   addBean: '#/beans/new',
   addBeanForBrew: '#/beans/new?next=brew',
   editBean: (id: string) => '#/beans/' + encodeURIComponent(id) + '/edit',
@@ -19,13 +22,18 @@ export const paths = {
 
 type Route =
   | { page: 'history' | 'beans' | 'grinders' | 'settings' | 'missing' }
+  | { page: 'roasters'; group?: string }
   | { page: 'brew-form'; intent: 'new' }
   | { page: 'brew-form'; intent: 'edit' | 'repeat'; id: string }
   | { page: 'brew-details'; id: string }
-  | { page: 'bean-form' | 'grinder-form'; id?: string; next?: 'brew' }
+  | { page: 'bean-form' | 'grinder-form'; id?: string; next?: 'brew'; source?: string }
 
 function parseRoute(hash: string): Route {
   if (!hash || hash === paths.history) return { page: 'history' }
+  const [path, query] = hash.split('?')
+  const params = new URLSearchParams(query)
+  if (path === paths.roasters) return { page: 'roasters', group: params.get('group') ?? undefined }
+  if (path === paths.addBean && params.has('source')) return { page: 'bean-form', source: params.get('source')! }
   if (hash === paths.beans) return { page: 'beans' }
   if (hash === paths.grinders) return { page: 'grinders' }
   if (hash === paths.settings) return { page: 'settings' }

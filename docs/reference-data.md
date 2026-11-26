@@ -29,3 +29,7 @@ Review the JSON diff before committing, then run `npm run test` and `npm run bui
 ## Use in the app
 
 Type into the roaster, bean name, or origin field and select a suggestion to prefill available facts. All of those fields are editable. Use the date from your own bag for freshness. Best Recipe uses your own rated brews, with the newest first for tied ratings. A listing's published numeric recipe, when available for the linked bean, appears with the product source.
+
+## Catalog policy review, 2026-11-26
+
+Both published robots policies permit this named collector on public catalog pages. The linked terms concern purchases and returns. WTR’s agent guide requests identification and respect for rate limits. The Modern Supply index lists product and category maps. WTR publishes two Arabic child maps. Stop a store on a block or rate limit.

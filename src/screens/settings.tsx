@@ -1,3 +1,4 @@
+import catalogInfo from '../../public/catalog-info.json'
 import { Download, Globe2, HardDrive, Moon, Smartphone, Sun, Upload } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
@@ -102,6 +103,10 @@ export function SettingsScreen({ preferences, onChange, onStatus, t }: {
         </div>
       </Section>
 
+      <Section title={t('catalogSnapshot')}>
+        <p><time>{catalogInfo.date}</time> · v{catalogInfo.version}</p>
+        <a className="button button-secondary" href="/docs/reference-data.md" target="_blank" rel="noreferrer">{t('catalogUpdate')}</a>
+      </Section>
       <Section title={t('installTitle')} icon={<Smartphone size={20} />}>
         <p className="muted">{t('installHint')}</p>
       </Section>
