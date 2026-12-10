@@ -157,6 +157,8 @@ export function BrewForm({ source, intent, beans, grinders, brews, onSaved, loca
       notes: notes.trim(),
       rating,
       taste,
+      // Editing keeps the star; a repeat is a new brew and starts without one.
+      favorite: previous?.favorite,
       ...measurements,
     })
     if (!parsed.success) {

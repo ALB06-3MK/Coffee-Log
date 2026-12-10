@@ -109,6 +109,8 @@ const brewFields = {
   rating: z.number().int().min(1).max(5).optional(),
   // Overall taste of the cup; optional so older v1 backups stay valid.
   taste: z.enum(tasteResults).optional(),
+  // A starred recipe with the name the user gave it; optional so older backups stay valid.
+  favorite: z.object({ name: z.string().trim().min(1).max(60) }).optional(),
 }
 
 export const brewSchema = z.discriminatedUnion('method', [

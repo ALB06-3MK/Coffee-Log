@@ -15,6 +15,7 @@ import { formatDate, formatTime } from '../i18n'
 import type { Message, Translate } from '../i18n'
 import type { Bean, Brew, BrewMethod, Grinder, Locale } from '../models'
 import { VirtualList } from '../virtual-list'
+import { FavoriteRecipes, RenameFavorite, StarButton } from '../favorites'
 import { QuickLog } from './quick-log'
 import { paths } from '../routes'
 import '../brew-comparison.css'
@@ -115,6 +116,7 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
   return (
     <div className="page-stack history-page">
       <TodayStrip brews={brews} beanNames={beanNames} t={t} />
+      <FavoriteRecipes brews={brews} beans={beans} t={t} />
       <div className="history-shortcuts">
         {latestBrew ? (
           <a className="button button-secondary" href={paths.repeatBrew(latestBrew.id)}>
@@ -169,7 +171,7 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
                 <a className="panel brew-card" href={paths.brew(brew.id)}>
                   <MethodIcon brew={brew} size="lg" />
                   <div className="brew-card-content">
-                    <h3 dir="auto">{beanNames.get(brew.beanId) ?? t('missingRecord')}</h3>
+                    <h3 dir="auto">{brew.favorite?.name ?? beanNames.get(brew.beanId) ?? t('missingRecord')}</h3>
                     <MetaPills items={[methodLabel(brew, t),
                       <time key="d" dateTime={brew.brewedAt}>{formatDate(brew.brewedAt, locale)}</time>]} />
                     {!!brew.flavors.length && <FlavorBadges tags={brew.flavors.slice(0, 3)} t={t} />}
@@ -179,7 +181,10 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
                     <bdi dir="ltr" className="brew-card-ratio">{ratioFor(brew)}</bdi>
                   </div>
                 </a>
-                <QuickLog key={brew.updatedAt} brew={brew} t={t} />
+                <div className="brew-entry-actions">
+                  <StarButton brew={brew} bean={beans.find((bean) => bean.id === brew.beanId)} t={t} />
+                  <QuickLog key={brew.updatedAt} brew={brew} t={t} />
+                </div>
             </div>} />
         ) : (
           <EmptyState title={t(hasFilters ? 'noMatchesTitle' : 'noBrewsTitle')}
@@ -378,20 +383,23 @@ export function BrewDetails({ brew, bean, grinder, locale, t }: {
           <MethodIcon brew={brew} size="lg" />
           <div>
             <span className="detail-method"><bdi>{methodLabel(brew, t)}</bdi></span>
+            {brew.favorite && <span className="favorite-label"><Star size={14} fill="currentColor" aria-hidden="true" />{brew.favorite.name}</span>}
             <h2 dir="auto">{bean?.name ?? t('missingRecord')}</h2>
             <time dateTime={brew.brewedAt}>
               {formatDate(brew.brewedAt, locale, { dateStyle: 'medium', timeStyle: 'short' })}
             </time>
           </div>
           {brew.rating && <RatingBadge rating={brew.rating} t={t} />}
+          <StarButton brew={brew} bean={bean} t={t} />
         </div>
         <div className="button-row">
           <a className="button button-primary" href={paths.repeatBrew(brew.id)}>
-            <RotateCcw size={18} />{t('repeatBrew')}
+            <RotateCcw size={18} />{t(brew.favorite ? 'useRecipeNow' : 'repeatBrew')}
           </a>
           <a className="button button-secondary" href={paths.editBrew(brew.id)}>
             <Pencil size={17} />{t('edit')}
           </a>
+          <RenameFavorite brew={brew} t={t} />
         </div>
       </div>
 

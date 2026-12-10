@@ -133,6 +133,7 @@ M7 - FINAL QA AND HANDOFF
 
 ## CHANGELOG
 
+- 2026-12-10 - Starred recipes: star any brew, give it a name (default roaster and bean), see it in "My recipes" on the log, open and reuse it. Optional field, older backups stay valid.
 - 2026-12-10 - Live camera QR scan for shared recipes; import linked from the Share page. Next: a starred "my recipe" per bean.
 - 2026-12-10 - Published to GitHub Pages and fixed image and document paths under the sub-path.
 - 2026-12-10 - Prepared GitHub Pages publishing (owner approved): sub-path build via BASE_PATH and a deploy workflow. Waiting for the repository to be created.

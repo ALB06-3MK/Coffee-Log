@@ -3,6 +3,7 @@ import { beansOfRoaster, roasterInitial, roasterLabel, startsWithTerm } from './
 import { dialInAdvice, joinTime, splitTime } from './coffee'
 import { elapsedSeconds } from './screens/brew-now'
 import { decodeRecipe, draftFromRecipe, encodeRecipe } from './recipe-code'
+import { brewSchema } from './models'
 import { noteVisual, originFlag } from './flavor-icons'
 import type { ReferenceBean } from './models'
 import { numberRange, withValue } from './wheel-picker'
@@ -63,6 +64,17 @@ describe('shared recipe code', () => {
     expect(decodeRecipe('CL1:{broken')).toBeUndefined()
     expect(encodeRecipe({ ...recipe, doseG: -1 })).toBeUndefined()
     expect(encodeRecipe({ ...recipe, bean: { name: 'x'.repeat(200), notes: [] } })).toBeUndefined()
+  })
+})
+
+describe('starred recipes', () => {
+  it('accepts a named star and rejects an empty or very long name', () => {
+    const brew = draftFromRecipe({ bean: { name: 'x', notes: [] }, method: 'hot', doseG: 20, waterMl: 300, temperatureC: 93 }, 'b', 'g', '')
+    const valid = { ...brew, id: 'id', grindSetting: '18', timeSec: 180 }
+    expect(brewSchema.safeParse({ ...valid, favorite: { name: 'الإثيوبي الثقيل' } }).success).toBe(true)
+    expect(brewSchema.safeParse({ ...valid, favorite: { name: '  ' } }).success).toBe(false)
+    expect(brewSchema.safeParse({ ...valid, favorite: { name: 'x'.repeat(61) } }).success).toBe(false)
+    expect(brewSchema.safeParse(valid).success).toBe(true)
   })
 })
 

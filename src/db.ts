@@ -85,6 +85,18 @@ export async function saveBrew(brew: Brew, previous?: Brew) {
   })
 }
 
+/** Stars a brew with a name, or removes the star when favorite is undefined. */
+export async function setFavorite(id: string, favorite: Brew['favorite']) {
+  await db.transaction('rw', db.brews, async () => {
+    const brew = await db.brews.get(id)
+    if (!brew) throw new Error('Missing brew')
+    const next = { ...brew, updatedAt: new Date().toISOString() }
+    if (favorite) next.favorite = favorite
+    else delete next.favorite
+    await db.brews.put(next)
+  })
+}
+
 export async function updatePreferences(change: Partial<Omit<Preferences, 'id'>>) {
   await db.transaction('rw', db.preferences, async () => {
     const current = await db.preferences.get('app') ?? defaultPreferences
