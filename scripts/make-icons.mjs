@@ -1,5 +1,7 @@
 // Draws the رشفة app icons (Ruqaa wordmark, V60 in the gap, drop as the feh dot) into public/.
 // Run: node scripts/make-icons.mjs
+/* global atob, FontFace, document -- the drawing runs inside the browser page. */
+import { Buffer } from 'node:buffer'
 import { readFile, writeFile } from 'node:fs/promises'
 import process from 'node:process'
 import { chromium } from 'playwright-core'
