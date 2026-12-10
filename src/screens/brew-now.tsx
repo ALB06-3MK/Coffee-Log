@@ -1,7 +1,8 @@
 import { Check, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { GlassIcon, PageHeading } from '../components'
+import { GlassIcon, InputField, PageHeading } from '../components'
+import { brewWindow, coffee } from '../config'
 import { formatTime } from '../i18n'
 import type { Translate } from '../i18n'
 import { EspressoArt, IcedArt, V60Art } from '../illustrations'
@@ -9,6 +10,12 @@ import { paths } from '../routes'
 
 type Kind = 'hot' | 'iced' | 'espresso'
 type Phase = 'setup' | 'countdown' | 'running' | 'done'
+
+/** Where a finished brew lands against the target window for its method. */
+export function timeVerdict(kind: Kind, seconds: number) {
+  const [min, max] = brewWindow[kind]
+  return seconds < min ? 'fast' : seconds > max ? 'slow' : 'onTarget'
+}
 
 /** Elapsed seconds from clock timestamps, so the timer stays right when the phone is locked. */
 export function elapsedSeconds(startedAt: number, pausedMs: number, now: number) {
@@ -34,6 +41,16 @@ function useWakeLock(active: boolean) {
 export function BrewNow({ t }: { t: Translate }) {
   const [kind, setKind] = useState<Kind>('hot')
   const [pours, setPours] = useState(4)
+  const [ice, setIce] = useState('100')
+  const [amounts, setAmounts] = useState({ hot: { dose: '20', liquid: '300' }, iced: { dose: '20', liquid: '200' }, espresso: { dose: String(coffee.espresso.doseG), liquid: String(coffee.espresso.doseG * 2) } })
+  const amount = amounts[kind]
+  const dose = Number(amount.dose)
+  const liquid = Number(amount.liquid)
+  // Iced V60 counts the ice in the ratio, like the brew form does.
+  const total = liquid + (kind === 'iced' ? Number(ice) || 0 : 0)
+  const ratio = dose > 0 && total > 0 ? '1:' + Number((total / dose).toFixed(1)) : '—'
+  const [windowMin, windowMax] = brewWindow[kind]
+  const windowText = kind === 'espresso' ? windowMin + '–' + windowMax + ' sec' : formatTime(windowMin) + '–' + formatTime(windowMax)
   const [useCountdown, setUseCountdown] = useState(true)
   const [phase, setPhase] = useState<Phase>('setup')
   const [count, setCount] = useState(3)
@@ -119,6 +136,14 @@ export function BrewNow({ t }: { t: Translate }) {
               </button>
             ))}
           </div>
+          <div className="fields-grid">
+            <InputField label={t('dose')} unit="g" dir="ltr" inputMode="decimal" value={amount.dose}
+              onChange={(event) => setAmounts({ ...amounts, [kind]: { ...amount, dose: event.target.value } })} />
+            <InputField label={t(kind === 'espresso' ? 'yieldOut' : 'hotWater')} unit={kind === 'espresso' ? 'g' : 'ml'} dir="ltr" inputMode="decimal"
+              value={amount.liquid} onChange={(event) => setAmounts({ ...amounts, [kind]: { ...amount, liquid: event.target.value } })} />
+            {kind === 'iced' && <InputField label={t('ice')} unit="g" dir="ltr" inputMode="numeric" value={ice} onChange={(event) => setIce(event.target.value)} />}
+          </div>
+          <p className="brew-now-target">{t('ratio')} <bdi dir="ltr">{ratio}</bdi> · {t('targetTime')} <bdi dir="ltr">{windowText}</bdi></p>
           {kind !== 'espresso' && (
             <div className="brew-now-row">
               <span className="field-label">{t('poursCount')}</span>
@@ -137,6 +162,7 @@ export function BrewNow({ t }: { t: Translate }) {
         <button type="button" className="button button-primary brew-now-start" onClick={start}>
           <Play size={22} aria-hidden="true" />{t('startTimer')}
         </button>
+        <a className="button button-quiet" href={paths.newBrew}>{t('skipTimer')}</a>
       </div>
     )
   }
@@ -151,13 +177,15 @@ export function BrewNow({ t }: { t: Translate }) {
     )
   }
 
-  const progress = Math.min(1, seconds / (kind === 'espresso' ? 30 : kind === 'iced' ? 150 : 180))
+  const progress = Math.min(1, seconds / windowMax)
+  const verdict = timeVerdict(kind, phase === 'done' ? finalSeconds : seconds)
   return (
-    <div className="brew-now-stage" data-paused={pausedAt !== undefined || undefined}>
+    <div className="brew-now-stage" data-paused={pausedAt !== undefined || undefined} data-verdict={verdict}>
       <div className="timer-ring" style={{ '--p': progress } as CSSProperties}>
         <time role="timer" aria-live="off" dir="ltr">{formatTime(seconds)}</time>
         {phase === 'running' && kind !== 'espresso' && <span className="timer-step">{t('pour')} {currentPour} / {steps}</span>}
         {phase === 'done' && <span className="timer-step">{t('brewDone')}</span>}
+        <span className="timer-target">{t('targetTime')} <bdi dir="ltr">{windowText}</bdi></span>
       </div>
 
       {kind !== 'espresso' && (
@@ -185,8 +213,12 @@ export function BrewNow({ t }: { t: Translate }) {
         </div>
       ) : (
         <div className="brew-now-done">
-          <GlassIcon tone="leaf" size="xl" emoji="🎉" />
-          <a className="button button-primary" href={paths.newBrewWithTime(finalSeconds, kind)}>{t('logThisBrew')}</a>
+          <GlassIcon tone={verdict === 'onTarget' ? 'leaf' : 'honey'} size="xl" emoji={verdict === 'onTarget' ? '🎯' : verdict === 'fast' ? '⚡' : '🐢'} />
+          <div className="time-verdict" data-verdict={verdict}>
+            <strong>{t(verdict === 'onTarget' ? 'timeOnTarget' : verdict === 'fast' ? 'timeFast' : 'timeSlow')}</strong>
+            <p>{t(verdict === 'onTarget' ? 'timeOnTargetHint' : verdict === 'fast' ? (kind === 'espresso' ? 'timeFastEspresso' : 'timeFastV60') : (kind === 'espresso' ? 'timeSlowEspresso' : 'timeSlowV60'))}</p>
+          </div>
+          <a className="button button-primary" href={paths.newBrewWithTime(finalSeconds, kind, dose || undefined, liquid || undefined, kind === 'espresso' ? undefined : pours, kind === 'iced' ? Number(ice) || undefined : undefined)}>{t('logThisBrew')}</a>
           <button type="button" className="button button-secondary" onClick={() => setPhase('setup')}>
             <RotateCcw size={18} aria-hidden="true" />{t('brewAgain')}
           </button>

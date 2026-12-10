@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { beansOfRoaster, roasterInitial, roasterLabel, startsWithTerm } from './catalog-labels'
 import { dialInAdvice, joinTime, splitTime } from './coffee'
-import { elapsedSeconds } from './screens/brew-now'
+import { elapsedSeconds, timeVerdict } from './screens/brew-now'
 import { decodeRecipe, draftFromRecipe, encodeRecipe } from './recipe-code'
 import { brewSchema } from './models'
+import { parseRoute, paths } from './routes'
 import { noteVisual, originFlag } from './flavor-icons'
 import type { ReferenceBean } from './models'
 import { numberRange, withValue } from './wheel-picker'
@@ -36,6 +37,14 @@ describe('dial-in advice', () => {
   it('keeps a balanced recipe and says nothing without a taste', () => {
     expect(dialInAdvice('balanced', v60)).toEqual([{ change: 'keepRecipe' }])
     expect(dialInAdvice(undefined, v60)).toEqual([])
+  })
+})
+
+describe('brew-now link', () => {
+  it('carries safe amounts into the brew form and drops nonsense', () => {
+    const route = parseRoute(paths.newBrewWithTime(150, 'iced', 20, 200, 3))
+    expect(route).toMatchObject({ page: 'brew-form', time: 150, method: 'iced', dose: 20, liquid: 200, pours: 3 })
+    expect(parseRoute('#/new-brew?time=150&method=hot&dose=-5&liquid=abc')).toMatchObject({ dose: undefined, liquid: undefined })
   })
 })
 
@@ -75,6 +84,17 @@ describe('starred recipes', () => {
     expect(brewSchema.safeParse({ ...valid, favorite: { name: '  ' } }).success).toBe(false)
     expect(brewSchema.safeParse({ ...valid, favorite: { name: 'x'.repeat(61) } }).success).toBe(false)
     expect(brewSchema.safeParse(valid).success).toBe(true)
+  })
+})
+
+describe('brew time window', () => {
+  it('flags fast, on-target and slow brews per method', () => {
+    expect(timeVerdict('iced', 80)).toBe('fast')
+    expect(timeVerdict('iced', 120)).toBe('onTarget')
+    expect(timeVerdict('iced', 160)).toBe('slow')
+    expect(timeVerdict('espresso', 25)).toBe('fast')
+    expect(timeVerdict('espresso', 30)).toBe('onTarget')
+    expect(timeVerdict('espresso', 38)).toBe('slow')
   })
 })
 

@@ -51,8 +51,9 @@ const brewIssueLabels = {
   yieldG: 'yieldOut',
 } as const
 
-export function BrewForm({ source, intent, beans, grinders, brews, onSaved, locale, t, initialTime, initialMethod, imported }: {
+export function BrewForm({ source, intent, beans, grinders, brews, onSaved, locale, t, initialTime, initialMethod, imported, initialAmounts }: {
   imported?: boolean
+  initialAmounts?: { dose?: number; liquid?: number; pours?: number; ice?: number }
   initialTime?: number
   initialMethod?: string
   source?: Brew
@@ -86,16 +87,28 @@ export function BrewForm({ source, intent, beans, grinders, brews, onSaved, loca
   const originalEspresso = original?.method === 'espresso' ? original : undefined
   const [mode, setMode] = useState<BrewMode>(originalV60?.mode ?? (initialMethod === 'iced' ? 'iced' : 'hot'))
   const timed = initialTime ? String(initialTime) : ''
-  const [v60, setV60] = useState(() => ({
-    dose: String(originalV60?.doseG ?? coffee.v60.doseG),
+  const [v60, setV60] = useState(() => {
+    const draft = {
+    dose: String(originalV60?.doseG ?? (initialMethod !== 'espresso' ? initialAmounts?.dose : undefined) ?? coffee.v60.doseG),
     time: originalV60 ? String(originalV60.timeSec) : initialMethod === 'espresso' ? '' : timed,
     hot: v60ModeDraft('hot', originalV60),
     iced: v60ModeDraft('iced', originalV60),
-  }))
+    }
+    // Amounts typed on the Brew now! screen fill the matching mode.
+    const water = Math.round(initialAmounts?.liquid ?? 0)
+    const count = Math.round(initialAmounts?.pours ?? 0)
+    if (!originalV60 && initialMethod !== 'espresso' && water > 0) {
+      const mode = initialMethod === 'iced' ? 'iced' : 'hot'
+      const pours = count ? distributePours(water, count) : []
+      const ice = Math.round(initialAmounts?.ice ?? 0)
+      draft[mode] = { ...draft[mode], hotWater: String(water), ...(mode === 'iced' && ice > 0 ? { ice: String(ice) } : {}), ...(pours.length && pours.every(Boolean) ? { pours: pours.map(String) } : {}) }
+    }
+    return draft
+  })
   const [espresso, setEspresso] = useState(() => ({
-    dose: String(originalEspresso?.doseG ?? coffee.espresso.doseG),
-    yield: String(originalEspresso?.yieldG ?? espressoYield(coffee.espresso.doseG)),
-    manual: originalEspresso?.manualYield ?? false,
+    dose: String(originalEspresso?.doseG ?? (initialMethod === 'espresso' ? initialAmounts?.dose : undefined) ?? coffee.espresso.doseG),
+    yield: String(originalEspresso?.yieldG ?? (initialMethod === 'espresso' ? initialAmounts?.liquid : undefined) ?? espressoYield(coffee.espresso.doseG)),
+    manual: originalEspresso?.manualYield ?? (initialMethod === 'espresso' && Boolean(initialAmounts?.liquid)),
     time: originalEspresso ? String(originalEspresso.timeSec) : initialMethod === 'espresso' ? timed : '',
   }))
 

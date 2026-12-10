@@ -67,3 +67,6 @@ export const bagPhoto = {
 
 export const backupVersion = 1
 export const defaultPreferences = { id: 'app', locale: 'ar', theme: 'system' } as const
+
+/** Target total time in seconds for the Brew now! timer. Outside it the result suggests a grind change. */
+export const brewWindow = { hot: [150, 210], iced: [90, 150], espresso: [27, 36] } as const

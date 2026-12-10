@@ -203,3 +203,12 @@
 .favorites strong { font-weight: 800; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .favorites small { color: var(--muted); }
 .favorite-label { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--amber); font-weight: 800; font-size: 0.85rem; }
+
+/* Brew now! targets. */
+.brew-now-target { color: var(--muted); font-weight: 700; text-align: center; }
+.timer-target { color: var(--muted); font-size: 0.85rem; }
+.brew-now-stage[data-verdict="slow"] .timer-ring { --accent: var(--amber); }
+.time-verdict { max-width: 22rem; padding: 0.8rem 1rem; border-radius: var(--r-lg); text-align: center; background: var(--green-pale); }
+.time-verdict[data-verdict="fast"], .time-verdict[data-verdict="slow"] { background: var(--amber-pale); }
+.time-verdict strong { display: block; font-size: 1.1rem; font-weight: 800; }
+.time-verdict p { font-size: 0.9rem; line-height: 1.7; }

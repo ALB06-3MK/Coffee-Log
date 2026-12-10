@@ -116,6 +116,10 @@ export function HistoryScreen({ beans, brews, filters, onFilters, locale, t }: {
   return (
     <div className="page-stack history-page">
       <TodayStrip brews={brews} beanNames={beanNames} t={t} />
+      <a className="brew-now-banner" href={paths.brewNow}>
+        <span className="brew-now-pulse" aria-hidden="true"><Clock3 size={22} /></span>
+        <span className="flex-1"><strong>{t('brewNow')}</strong><small className="block">{t('brewNowHint')}</small></span>
+      </a>
       <FavoriteRecipes brews={brews} beans={beans} t={t} />
       <div className="history-shortcuts">
         {latestBrew ? (

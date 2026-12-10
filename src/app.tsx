@@ -281,6 +281,7 @@ function JournalScreen({ route, journal, filters, references, onFilters, onStatu
       return <BrewForm key={imported ? 'imported' : 'form'} source={imported ?? brew} imported={Boolean(imported)} intent={route.intent} beans={beans} grinders={grinders} brews={brews}
         initialTime={route.intent === 'new' ? route.time : undefined}
         initialMethod={route.intent === 'new' ? route.method : undefined}
+        initialAmounts={route.intent === 'new' && route.time ? { dose: route.dose, liquid: route.liquid, pours: route.pours, ice: route.ice } : undefined}
         onSaved={onStatus} locale={locale} t={t} />
     }
     case 'brew-details': {
