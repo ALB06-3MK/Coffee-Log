@@ -23,8 +23,8 @@ export default defineConfig({
       injectRegister: false,
       manifest: {
         id: base,
-        name: 'سجل القهوة | Coffee Log',
-        short_name: 'سجل القهوة',
+        name: 'رشفة | Rashfa',
+        short_name: 'رشفة',
         description: 'سجلّ لتحضيرات V60 والإسبريسو.',
         lang: 'ar',
         dir: 'rtl',

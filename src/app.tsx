@@ -20,6 +20,7 @@ import type { HistoryFilters } from './screens/history'
 
 import { importedDraft } from './recipe-code'
 
+import { RashfaMark } from './rashfa-mark'
 const BrewForm = lazy(() => import('./screens/brew-form').then(m => ({ default: m.BrewForm })))
 
 const BeanForm = lazy(() => import('./screens/collections').then(m => ({ default: m.BeanForm })))
@@ -62,8 +63,8 @@ function Brand({ locale, t }: { locale: Locale; t: Translate }) {
     <a className="wordmark" href={paths.history}>
       <img src={import.meta.env.BASE_URL + 'icon-192.png'} width={46} height={46} alt="" />
       <span>
-        <strong>{t('appName')}</strong>
-        {locale === 'ar' && <span className="wordmark-english" lang="en" dir="ltr">COFFEE LOG</span>}
+        <strong>{locale === 'ar' ? <RashfaMark /> : t('appName')}</strong>
+        {locale === 'ar' && <span className="wordmark-english" lang="en" dir="ltr">RASHFA</span>}
       </span>
     </a>
   )
@@ -143,7 +144,7 @@ export function App() {
     document.documentElement.dir = preferences.locale === 'ar' ? 'rtl' : 'ltr'
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111714' : '#ecf0ea')
-    document.title = preferences.locale === 'ar' ? 'سجل القهوة | Coffee Log' : 'Coffee Log'
+    document.title = preferences.locale === 'ar' ? 'رشفة | Rashfa' : 'Rashfa'
   }, [preferences.locale, dark])
 
   useEffect(() => {

@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/aref-ruqaa": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.1.0",
     "@tanstack/react-virtual": "^3.14.28",
     "dexie": "^4.2.1",

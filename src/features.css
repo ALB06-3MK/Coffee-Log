@@ -212,3 +212,11 @@
 .time-verdict[data-verdict="fast"], .time-verdict[data-verdict="slow"] { background: var(--amber-pale); }
 .time-verdict strong { display: block; font-size: 1.1rem; font-weight: 800; }
 .time-verdict p { font-size: 0.9rem; line-height: 1.7; }
+
+/* رشفة wordmark. */
+.rashfa-mark { display: inline-flex; align-items: center; direction: rtl; font-family: "Aref Ruqaa", serif; font-weight: 700; font-size: 2.2rem; line-height: 1.1; color: var(--ink); }
+.rashfa-v60 { width: 0.62em; height: 0.72em; margin-inline: 0.05em; color: var(--accent); transform: translateY(-0.12em); }
+.rashfa-feh { position: relative; }
+.rashfa-drop { position: absolute; width: 0.2em; height: 0.28em; color: var(--accent); inset-block-start: 0.22em; left: 44%; animation: rashfa-drip 2.6s ease-in infinite; }
+@keyframes rashfa-drip { 0%, 55% { transform: translateY(-0.12em); opacity: 1; } 80% { transform: translateY(0.05em); opacity: 1; } 100% { transform: translateY(0.05em); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rashfa-drop { animation: none; } }

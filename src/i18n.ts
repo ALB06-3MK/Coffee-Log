@@ -1,7 +1,7 @@
 import type { Locale } from './models'
 
 const en = {
-  appName: 'Coffee Log',
+  appName: 'Rashfa',
   history: 'Brew history',
   historyNav: 'History',
   newBrew: 'New brew',
@@ -205,7 +205,7 @@ const en = {
   importFromShare: 'Scan a friend’s card with the camera or pick its picture.',
   importRecipe: 'Import a friend’s recipe',
   importRecipeHint: 'Pick the recipe picture they sent you.',
-  importIntro: 'Pick a recipe picture shared from Coffee Log. It is read on this phone only.',
+  importIntro: 'Pick a recipe picture shared from Rashfa. It is read on this phone only.',
   pickImage: 'Choose the picture',
   readingImage: 'Reading…',
   noRecipeInImage: 'No recipe found. Ask your friend to send the picture made with the “Image” button, and make sure the square code is not cropped.',
@@ -216,7 +216,7 @@ const en = {
   friendGrind: 'Friend’s grind setting:',
   importedTitle: 'Your friend’s recipe',
   importedHint: 'Set the grind for your own grinder, brew, then save.',
-  scanHint: 'Import this picture in Coffee Log',
+  scanHint: 'Import this picture in Rashfa',
   shareImageHint: 'The picture carries the recipe, so a friend can import it.',
   espressoClinic: 'Espresso: shot time and puck prep',
   espressoClinicHint: 'Time the shot from the moment you start the pump. Change one thing at a time.',
@@ -398,7 +398,7 @@ const en = {
   restoreHint: 'This will replace all coffee records and preferences on this device.',
   confirmRestore: 'Replace local data',
   restored: 'Backup restored.',
-  installTitle: 'Install Coffee Log',
+  installTitle: 'Install Rashfa',
   installHint: 'Use your browser’s Install app or Add to Home Screen option. After your first online visit, the app works offline.',
   localData: 'Stored on this device',
   cancel: 'Cancel',
@@ -486,7 +486,7 @@ const en = {
 export type Message = keyof typeof en
 
 const ar: Record<Message, string> = {
-  appName: 'سجل القهوة',
+  appName: 'رشفة',
   history: 'سجل التحضير',
   historyNav: 'السجل',
   newBrew: 'تحضير جديد',
@@ -690,7 +690,7 @@ const ar: Record<Message, string> = {
   importFromShare: 'امسح بطاقة خويك بالكاميرا أو اختر صورتها.',
   importRecipe: 'استورد وصفة من خويك',
   importRecipeHint: 'اختر صورة الوصفة اللي أرسلها لك.',
-  importIntro: 'اختر صورة وصفة متشاركة من سجل القهوة. تنقرأ في جوالك بس.',
+  importIntro: 'اختر صورة وصفة متشاركة من رشفة. تنقرأ في جوالك بس.',
   pickImage: 'اختر الصورة',
   readingImage: 'جاري القراءة…',
   noRecipeInImage: 'ما لقينا وصفة. خل خويك يرسل الصورة من زر "صورة"، وتأكد إن المربع (الباركود) مو مقصوص.',
@@ -701,7 +701,7 @@ const ar: Record<Message, string> = {
   friendGrind: 'طحنة خويك:',
   importedTitle: 'وصفة خويك',
   importedHint: 'حط درجة الطحن حقت مطحنتك، حضّر، وبعدها احفظ.',
-  scanHint: 'استورد هذي الصورة في سجل القهوة',
+  scanHint: 'استورد هذي الصورة في رشفة',
   shareImageHint: 'الصورة تشيل الوصفة معها، فخويك يقدر يستوردها.',
   espressoClinic: 'الإسبريسو: وقت الاستخلاص والكبس',
   espressoClinicHint: 'احسب الوقت من لحظة تشغيل المضخة، وغيّر شي واحد كل مرة.',
@@ -883,7 +883,7 @@ const ar: Record<Message, string> = {
   restoreHint: 'ستحل النسخة محل جميع سجلات القهوة والتفضيلات على هذا الجهاز.',
   confirmRestore: 'استبدل البيانات المحلية',
   restored: 'تمت استعادة النسخة الاحتياطية.',
-  installTitle: 'تثبيت سجل القهوة',
+  installTitle: 'تثبيت رشفة',
   installHint: 'اختر تثبيت التطبيق أو الإضافة إلى الشاشة الرئيسية من المتصفح. بعد أول زيارة بالإنترنت، سيعمل التطبيق دون اتصال.',
   localData: 'محفوظ على هذا الجهاز',
   cancel: 'إلغاء',

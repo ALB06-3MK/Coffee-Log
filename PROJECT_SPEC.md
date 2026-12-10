@@ -133,6 +133,7 @@ M7 - FINAL QA AND HANDOFF
 
 ## CHANGELOG
 
+- 2026-12-11 - Renamed the app to Rashfa (رشفة) with a Ruqaa wordmark (Aref Ruqaa, bundled): a V60 between ش and ف and a falling drop as the dot of ف. Storage keys and the site link are unchanged, so saved data stays.
 - 2026-12-11 - Brew now! (renamed): dose, water or yield and ice before starting, live ratio, target time per method (hot 2:30-3:30, iced 1:30-2:30, espresso 27-36 sec), a fast/on-target/slow verdict with grind advice, amounts carried into the brew form, a skip option, and an entry on the log screen.
 - 2026-12-10 - Starred recipes: star any brew, give it a name (default roaster and bean), see it in "My recipes" on the log, open and reuse it. Optional field, older backups stay valid.
 - 2026-12-10 - Live camera QR scan for shared recipes; import linked from the Share page. Next: a starred "my recipe" per bean.
