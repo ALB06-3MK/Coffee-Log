@@ -115,9 +115,9 @@ export function SettingsScreen({ beans, brews, grinders, preferences, onChange, 
               <p>{formatDate(b.brewedAt, preferences.locale, { dateStyle: 'medium', timeStyle: 'short' })}</p>
               <p>{t('dose')} {b.doseG} g · {b.temperatureC} °C · {b.timeSec} s · {equipment.get(b.grinderId)} ({b.grindSetting})</p>
               <p>{b.method === 'espresso' ? t('yieldOut') + ' ' + b.yieldG + ' g' :
-                [t(b.mode), b.hotWaterMl + ' ml', t('ice') + ' ' + b.iceG + ' g', t('pours') + ' ' + b.poursMl.join(' / ') + ' ml'].join(' · ')}</p>
+                [t(b.mode), b.hotWaterMl + ' ml', t('ice') + ' ' + b.iceG + ' g', t('pours') + ' ' + b.poursMl.join(' / ') + ' ml'].join(' — ')}</p>
               {b.rating && <p>{t('rating')} {b.rating}/5</p>}
-              <p>{b.flavors.map(tag => t(tag)).join(' · ')}</p><p>{b.notes}</p>
+              <p>{b.flavors.map(tag => t(tag)).join(' — ')}</p><p>{b.notes}</p>
             </section>)}</>
           }} />
           <input type="file" accept=".json,application/json" hidden ref={upload} onChange={chooseBackup}
@@ -126,7 +126,7 @@ export function SettingsScreen({ beans, brews, grinders, preferences, onChange, 
       </Section>
 
       <Section title={t('catalogSnapshot')}>
-        <p><time>{catalogInfo.date}</time> · v{catalogInfo.version}</p>
+        <p><time>{catalogInfo.date}</time> — v{catalogInfo.version}</p>
         <a className="button button-secondary" href="/docs/reference-data.md" target="_blank" rel="noreferrer">{t('catalogUpdate')}</a>
       </Section>
       <Section title={t('installTitle')} icon={<Smartphone size={20} />}>

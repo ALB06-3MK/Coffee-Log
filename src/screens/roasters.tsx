@@ -1,70 +1,139 @@
-import { useMemo, useState } from 'react'
-import { InputField, PageHeading } from '../components'
+import { ExternalLink, Plus, X } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { roasterId, roasterInitial, roasterLabel, startsWithTerm } from '../catalog-labels'
+import { EmptyState, GlassIcon, MetaPills, MixedText, NoteTiles, PageHeading, SearchField } from '../components'
+import { shownFlag } from '../flavor-icons'
 import type { Translate } from '../i18n'
 import type { ReferenceBean } from '../models'
 import { searchText } from '../reference-beans'
 import { VirtualList } from '../virtual-list'
 import { paths } from '../routes'
+import { BeanTabs } from './collections'
 
-type Row = { bean?: ReferenceBean; label: string; hint: string; href: string; search: string }
-const rowHeight = 84
-const viewport = 420
+type RoasterRow = { id: string; label: string; other: string; count: number; search: string }
+const tones = ['cherry', 'leaf', 'honey', 'plum', 'roast'] as const
 
-function CatalogList({ rows, t }: { rows: Row[]; t: Translate }) {
-  const [top, setTop] = useState(0)
-  const start = Math.max(0, Math.floor(top / rowHeight) - 3)
-  return <div style={{ maxHeight: viewport, overflowY: 'auto' }} tabIndex={0} aria-label={t('roasters')}
-    onScroll={event => setTop(event.currentTarget.scrollTop)}>
-    <ul style={{ height: rows.length * rowHeight, position: 'relative' }}>
-      {rows.slice(start, start + 12).map((row, index) => <li key={row.href}
-        aria-posinset={start + index + 1} aria-setsize={rows.length}
-        style={{ position: 'absolute', insetInline: 0, top: (start + index) * rowHeight, height: rowHeight }}>
-        <a className="panel flex h-full flex-col justify-center px-4" href={row.href}>
-          <strong className="truncate" dir="auto">{row.label}</strong><small className="truncate">{row.hint}</small>
-        </a>
-      </li>)}
-    </ul>
-  </div>
+function RoasterTile({ row, t }: { row: RoasterRow; t: Translate }) {
+  const tone = tones[[...row.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % tones.length]
+  return (
+    <a className="roaster-tile" href={paths.roaster(row.id)}>
+      <GlassIcon tone={tone}><span className="monogram">{roasterInitial(row.label)}</span></GlassIcon>
+      <span className="min-w-0">
+        <strong dir="auto">{row.label}</strong>
+        <small>{row.count} {t('beansCount')}</small>
+      </span>
+    </a>
+  )
 }
 
 export function Roasters({ references, roaster, t }: { references: readonly ReferenceBean[]; roaster?: string; t: Translate }) {
   const [query, setQuery] = useState('')
-  const rows = useMemo<Row[]>(() => {
-    const groups = new Map<string, ReferenceBean[]>()
+  const [open, setOpen] = useState<ReferenceBean>()
+  const groups = useMemo(() => {
+    const map = new Map<string, ReferenceBean[]>()
     for (const bean of references) {
-      const id = searchText(bean.roaster)
-      const group = groups.get(id)
+      const id = roasterId(bean)
+      const group = map.get(id)
       if (group) group.push(bean)
-      else groups.set(id, [bean])
+      else map.set(id, [bean])
     }
-    if (roaster) return (groups.get(roaster) ?? []).map(bean => ({
-      bean, label: bean.name, hint: [bean.origin, bean.weightsG?.length ? bean.weightsG.join(' / ') + ' ' + t('grams') : '', t('catalogAdd')].filter(Boolean).join(' · '),
-      href: paths.addFromCatalog(bean.sourceUrl), search: searchText([bean.name, bean.origin, bean.variety, bean.process].join(' ')),
-    }))
-    return Array.from(groups, ([id, beans]) => ({
-      label: beans[0]!.roaster, hint: t('beans') + ' · ' + beans.length, href: paths.roaster(id),
-      search: searchText(beans[0]!.roaster + ' ' + (beans.find(b => b.roasterEn)?.roasterEn ?? '')),
-    })).sort((a,b) => a.label.localeCompare(b.label, 'ar'))
-  }, [references, roaster, t])
+    return map
+  }, [references])
+  const roasterRows = useMemo<RoasterRow[]>(() => Array.from(groups, ([id, beans]) => {
+    const named = beans.find(b => b.roasterEn) ?? beans[0]!
+    const label = roasterLabel(named)
+    return { id, label, other: named.roaster, count: beans.length, search: searchText(label + ' ' + named.roaster) }
+  }).sort((a, b) => a.label.localeCompare(b.label, 'en')), [groups])
   const term = searchText(query)
-  const filtered = rows.filter(row => row.search.includes(term))
-  const title = roaster ? references.find(bean => searchText(bean.roaster) === roaster)?.roaster : undefined
+
+  if (roaster) {
+    const beans = groups.get(roaster) ?? []
+    const row = roasterRows.find(item => item.id === roaster)
+    const shown = beans.filter(bean => [bean.name, bean.origin, bean.region, bean.process, ...(bean.tastingNotes ?? [])].some(text => startsWithTerm(text ?? '', term)))
+    return <div className="page-stack">
+      <BeanTabs active="roasters" t={t} />
+      <a className="button button-secondary" href={paths.roasters}>{t('allRoasters')}</a>
+      <PageHeading title={row?.label ?? t('roasters')} subtitle={row && row.other !== row.label ? row.other : undefined} />
+      <SearchField label={t('searchBeans')} value={query} onChange={setQuery} />
+      {shown.length ? <VirtualList items={shown} id={bean => bean.sourceUrl} estimate={200} label={row?.label ?? t('beans')}
+        className="grid gap-3" render={bean => <CatalogCard bean={bean} onOpen={() => setOpen(bean)} t={t} />} />
+        : <p className="muted">{t('catalogEmpty')}</p>}
+      {open && <BeanSheet bean={open} onClose={() => setOpen(undefined)} t={t} />}
+    </div>
+  }
+
+  const filtered = roasterRows.filter(row => startsWithTerm(row.label, term) || startsWithTerm(row.other, term))
   return <div className="page-stack">
-    {roaster && <a className="button button-secondary" href={paths.roasters}>{t('roasters')}</a>}
-    <PageHeading title={title ?? t('roasters')} />
-    <InputField label={t('catalogSearch')} type="search" value={query} onChange={e => setQuery(e.target.value)} />
-    {filtered.length && roaster ? <VirtualList items={filtered} id={row => row.href} estimate={180}
-      label={title ?? t('beans')} className="grid gap-3" render={row =>
-        <a href={row.href} className="panel block p-4 text-start">
-          <h2 className="border-b border-current/20 pb-2 text-xl font-bold leading-relaxed"><bdi>{row.label}</bdi></h2>
-          <dl className="mt-2 grid gap-1">
-            {row.bean?.tastingNotes?.length ? <div><dt className="inline font-bold">{t('catalogTasting')} </dt>
-              <dd className="inline">{row.bean.tastingNotes.join(t('catalogNotesSeparator'))}</dd></div> : null}
-            {row.bean?.process && <div><dt className="inline font-bold">{t('process')} </dt><dd className="inline">{row.bean.process}</dd></div>}
-            {row.bean?.body && <div><dt className="inline font-bold">{t('body')} </dt><dd className="inline">{row.bean.body}</dd></div>}
-          </dl>
-          <small className="mt-2 block">{row.hint}</small>
-        </a>} /> : filtered.length ? <CatalogList key={term} rows={filtered} t={t} /> :
-      <p>{t('catalogEmpty')} <a href={paths.addBean}>{t('addBean')}</a></p>}
+    <PageHeading title={t('beans')} subtitle={t('roastersSubtitle')} />
+    <BeanTabs active="roasters" t={t} />
+    <SearchField label={t('catalogSearch')} value={query} onChange={setQuery} />
+    {!filtered.length ? <EmptyState title={t('catalogEmpty')} description="" icon={<span aria-hidden="true">🔍</span>}
+      action={<a className="button button-secondary" href={paths.addBean}><Plus size={18} />{t('addBean')}</a>} />
+      : filtered.length > 200
+        ? <VirtualList items={filtered} id={row => row.id} estimate={84} label={t('roasters')} className="grid gap-2"
+            render={row => <RoasterTile row={row} t={t} />} />
+        : <ul className="roaster-grid">{filtered.map(row => <li key={row.id}><RoasterTile row={row} t={t} /></li>)}</ul>}
   </div>
+}
+
+function CatalogCard({ bean, onOpen, t }: { bean: ReferenceBean; onOpen: () => void; t: Translate }) {
+  const flag = shownFlag(bean.origin)
+  return (
+    <button type="button" className="panel catalog-card" onClick={onOpen}>
+      <header>
+        {flag ? <span className="flag" aria-hidden="true">{flag}</span> : <GlassIcon tone="roast" size="sm" emoji="🫘" />}
+        <span className="min-w-0">
+          <h2 dir="auto">{bean.name}</h2>
+          <MetaPills items={bean.origin || bean.region || bean.process ? [bean.origin, bean.region, bean.process] : [t('originUnknown')]} />
+        </span>
+      </header>
+      {!!bean.tastingNotes?.length && <NoteTiles notes={bean.tastingNotes.slice(0, 6)} t={t} compact />}
+    </button>
+  )
+}
+
+function BeanSheet({ bean, onClose, t }: { bean: ReferenceBean; onClose: () => void; t: Translate }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  useEffect(() => {
+    const element = dialog.current
+    element?.showModal()
+    return () => element?.close()
+  }, [])
+  const flag = shownFlag(bean.origin)
+  const facts = ([
+    ['origin', bean.origin], ['region', bean.region], ['variety', bean.variety], ['process', bean.process],
+    ['body', bean.body], ['roast', bean.roast ? t(bean.roast) : undefined],
+    ['bagSize', bean.weightsG?.length ? bean.weightsG.map(w => w + ' ' + t('grams')).join(' / ') : undefined],
+  ] as const).filter(([, value]) => value)
+  return (
+    <dialog ref={dialog} className="sheet" aria-labelledby={titleId}
+      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <span className="sheet-grip" aria-hidden="true" />
+      <div className="sheet-body">
+        <div className="sheet-title">
+          {flag ? <span className="flag" aria-hidden="true">{flag}</span> : <GlassIcon tone="roast" size="lg" emoji="🫘" />}
+          <div className="min-w-0 flex-1">
+            <h2 id={titleId} dir="auto">{bean.name}</h2>
+            <MetaPills items={[roasterLabel(bean), bean.origin]} />
+          </div>
+          <button type="button" className="button button-quiet icon-button" aria-label={t('close')} onClick={onClose}><X size={20} /></button>
+        </div>
+        {!!bean.tastingNotes?.length && <section>
+          <h3>{t('catalogTasting')}</h3>
+          <NoteTiles notes={bean.tastingNotes} t={t} />
+        </section>}
+        {facts.length > 0 && <dl className="bean-facts">
+          {facts.map(([key, value]) => <div key={key}><dt>{t(key)}</dt><dd><MixedText text={value} /></dd></div>)}
+        </dl>}
+        <div className="button-row">
+          <a className="button button-primary flex-1" href={paths.addFromCatalog(bean.sourceUrl)}><Plus size={18} />{t('catalogAdd')}</a>
+          <a className="button button-secondary" href={bean.sourceUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink size={17} />{t('recipeSource')}
+          </a>
+        </div>
+      </div>
+    </dialog>
+  )
 }

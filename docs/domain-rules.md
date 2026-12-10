@@ -4,7 +4,7 @@ Put the numeric values, seeds, and stable flavor taxonomy in `src/config.ts`. Te
 
 ## Beans and freshness
 
-- Capture name, origin, region, variety, process, and roast level. Body, roaster, flavor tags from the bag, and bag photo are optional.
+- Capture name, origin, and roast level. Region, variety, process, body, roaster, flavor tags from the bag, the roaster's own tasting notes, and bag photo are optional. Prefill process, region and variety from the selected roaster listing when it states them; never guess missing facts.
 - Quick freshness is user-selected. Fresh means under one month, medium means one to under two months, and old means two months or more.
 - Precise freshness compares the local calendar day with the roast date. Count calendar days across month, year, and daylight-saving changes. Reject future dates on entry.
 
@@ -50,7 +50,7 @@ Show the labeled range by the editable temperature field. For a fresh draft, use
 
 ## Grinders and tasting
 
-- Seed Baratza Encore, Comandante C40, Timemore Chestnut C3, and 1Zpresso JX with blank settings. An actual brew has a non-empty free-text setting copied from the grinder default when available and editable for that brew.
+- Start with no grinders. Users add their own, optionally picking a common name (such as HiBREW G5 or Comandante C40) from `grinderPresets`. A grinder can be deleted only while no brew refers to it. Grind guidance describes texture (medium-fine for hot V60, a step finer for iced, fine for espresso) and never invents click numbers, because every grinder's scale differs. Enter V60 time as minutes (0–25) and seconds (0–59) on scroll wheels; it is stored as total seconds. The temperature wheel covers 85–95 °C and keeps any saved value outside that range. An actual brew has a non-empty free-text setting copied from the grinder default when available and editable for that brew.
 - Use the same stable tag IDs on bag entries and in tasting notes. Their selections are independent.
 
 | Group | Tags in English and Arabic |

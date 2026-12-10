@@ -1,5 +1,5 @@
 import {
-  Bean as BeanIcon, CircleAlert, Clock3, HardDrive, Moon, Plus, Settings, Settings2, Sun,
+  Bean as BeanIcon, CircleAlert, Clock3, HardDrive, Moon, Plus, Settings, Settings2, Share2, Sun,
 } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -29,6 +29,9 @@ const GrindersScreen = lazy(() => import('./screens/collections').then(m => ({ d
 const Roasters = lazy(() => import('./screens/roasters').then(m => ({ default: m.Roasters })))
 
 const SettingsScreen = lazy(() => import('./screens/settings').then(m => ({ default: m.SettingsScreen })))
+const TasteGuide = lazy(() => import('./screens/taste-guide').then(m => ({ default: m.TasteGuide })))
+const ShareScreen = lazy(() => import('./screens/share').then(m => ({ default: m.ShareScreen })))
+const BrewNow = lazy(() => import('./screens/brew-now').then(m => ({ default: m.BrewNow })))
 
 const darkMediaQuery = '(prefers-color-scheme: dark)'
 function darkPreference() {
@@ -45,11 +48,12 @@ const navItems = {
   newBrew: { title: 'newBrew', shortTitle: 'newBrewNav', path: paths.newBrew, icon: Plus },
   beans: { title: 'beans', shortTitle: 'beansNav', path: paths.beans, icon: BeanIcon },
   grinders: { title: 'grinders', shortTitle: 'grinders', path: paths.grinders, icon: Settings2 },
+  share: { title: 'share', shortTitle: 'shareNav', path: paths.share, icon: Share2 },
   settings: { title: 'settings', shortTitle: 'settings', path: paths.settings, icon: Settings },
 } as const
 
-const desktopOrder = ['history', 'newBrew', 'beans', 'grinders', 'settings'] as const
-const mobileOrder = ['history', 'beans', 'newBrew', 'grinders', 'settings'] as const
+const desktopOrder = ['history', 'newBrew', 'beans', 'grinders', 'share', 'settings'] as const
+const mobileOrder = ['history', 'beans', 'newBrew', 'grinders', 'share', 'settings'] as const
 
 function Brand({ locale, t }: { locale: Locale; t: Translate }) {
   return (
@@ -115,7 +119,7 @@ export function App() {
   const [status, setStatus] = useState<{ message: Message }>()
   const [updateReady, setUpdateReady] = useState(false)
   const [references, setReferences] = useState<ReferenceBean[]>()
-  const needsReferences = route.page === 'bean-form' || route.page === 'brew-form' || route.page === 'roasters'
+  const needsReferences = route.page === 'bean-form' || route.page === 'brew-form' || route.page === 'roasters' || route.page === 'share'
   const mainRef = useRef<HTMLElement>(null)
   const ready = journal !== undefined
 
@@ -136,7 +140,7 @@ export function App() {
     document.documentElement.lang = preferences.locale
     document.documentElement.dir = preferences.locale === 'ar' ? 'rtl' : 'ltr'
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1a1512' : '#f7f4ef')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111714' : '#ecf0ea')
     document.title = preferences.locale === 'ar' ? 'سجل القهوة | Coffee Log' : 'Coffee Log'
   }, [preferences.locale, dark])
 
@@ -207,8 +211,10 @@ export function App() {
           </>
         ) : (
           <Suspense fallback={<p role="status" className="loading">{t('loading')}</p>}>
-          <JournalScreen key={hash} route={route} journal={journal} filters={filters} references={references ?? []}
-            onFilters={setFilters} onStatus={notify} onPreferences={(change) => void changePreferences(change)} t={t} />
+          <div className="screen" key={hash}>
+            <JournalScreen route={route} journal={journal} filters={filters} references={references ?? []}
+              onFilters={setFilters} onStatus={notify} onPreferences={(change) => void changePreferences(change)} t={t} />
+          </div>
           </Suspense>
         )}
       </main>
@@ -267,9 +273,11 @@ function JournalScreen({ route, journal, filters, references, onFilters, onStatu
       }
       if (!grinders.length) {
         return <BrewPrerequisite title={t('noGrindersTitle')} description={t('grinderBeforeBrew')}
-          to={paths.addGrinderForBrew} label={t('addGrinder')} icon={<Settings2 size={30} />} t={t} />
+          to={paths.addGrinderForBrew} label={t('addGrinder')} icon={<Settings2 size={34} />} t={t} />
       }
-      return <BrewForm source={brew} intent={route.intent} beans={beans} grinders={grinders} brews={brews} references={references}
+      return <BrewForm source={brew} intent={route.intent} beans={beans} grinders={grinders} brews={brews}
+        initialTime={route.intent === 'new' ? route.time : undefined}
+        initialMethod={route.intent === 'new' ? route.method : undefined}
         onSaved={onStatus} locale={locale} t={t} />
     }
     case 'brew-details': {
@@ -280,6 +288,12 @@ function JournalScreen({ route, journal, filters, references, onFilters, onStatu
     }
     case 'settings':
       return <SettingsScreen beans={beans} brews={brews} grinders={grinders} preferences={preferences} onChange={onPreferences} onStatus={onStatus} t={t} />
+    case 'taste-guide':
+      return <TasteGuide t={t} />
+    case 'share':
+      return <ShareScreen beans={beans} brews={brews} references={references} locale={locale} t={t} />
+    case 'brew-now':
+      return <BrewNow t={t} />
     case 'missing':
       return missing()
   }

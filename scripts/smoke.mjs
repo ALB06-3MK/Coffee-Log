@@ -79,8 +79,11 @@ try {
   const searchStart = performance.now()
   await search.getByRole('searchbox').fill('محمصة 249')
   await search.getByRole('link', { name: /محمصة 249/ }).click()
-  await search.getByRole('link', { name: /بن تجريبي 249 / }).first().waitFor()
+  await search.getByRole('button', { name: /بن تجريبي 249 / }).first().waitFor()
   const searchAndOpenMs = Math.round(performance.now() - searchStart)
+  await search.getByRole('button', { name: /بن تجريبي 249 / }).first().click()
+  await search.getByRole('dialog').getByRole('link', { name: 'أضف إلى حبوبي' }).click()
+  await search.getByRole('button', { name: 'احفظ البن' }).waitFor()
   for (const route of ['beans', 'beans/new', 'grinders', 'settings', 'roasters']) {
     await search.goto(base + '/#/' + route)
     await search.locator('main h1').waitFor()

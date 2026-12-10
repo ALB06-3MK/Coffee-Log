@@ -1,4 +1,5 @@
-import { coffee } from './config'
+import { coffee, dialIn } from './config'
+import type { tasteResults } from './config'
 import type { BrewMode, Freshness, RoastLevel } from './models'
 
 const millisecondsPerDay = 86_400_000
@@ -79,6 +80,41 @@ export function distributePours(hotWaterMl: number, count: number) {
   const base = Math.floor(hotWaterMl / count)
   const remainder = hotWaterMl % count
   return Array.from({ length: count }, (_, index) => String(base + Number(index < remainder)))
+}
+
+export type TasteResult = (typeof tasteResults)[number]
+export type DialInStep = { change: 'grindFiner' | 'grindCoarser' | 'tempUp' | 'tempDown' | 'moreCoffee' | 'lessCoffee' | 'keepRecipe'; reason?: 'fastExtraction' | 'slowExtraction' | 'highRatio' | 'lowRatio' }
+
+/**
+ * Suggests one change for the next brew, then a backup idea. Sour and bitter are about
+ * extraction (grind first, temperature second); weak and heavy are about the ratio.
+ */
+export function dialInAdvice(taste: TasteResult | undefined, brew: {
+  method: 'v60' | 'espresso'; mode?: BrewMode; timeSec: number; doseG: number; waterOrYield: number
+}): DialInStep[] {
+  if (!taste || taste === 'balanced' || taste === 'sweetCup') return taste ? [{ change: 'keepRecipe' }] : []
+  const kind = brew.method === 'espresso' ? 'espresso' : brew.mode ?? 'hot'
+  const ratio = brew.doseG > 0 ? brew.waterOrYield / brew.doseG : 0
+  const fast = brew.timeSec > 0 && brew.timeSec < dialIn.fastSec[kind]
+  const slow = brew.timeSec > dialIn.slowSec[kind]
+  switch (taste) {
+    case 'sour': return [{ change: 'grindFiner', reason: fast ? 'fastExtraction' : undefined }, { change: 'tempUp' }]
+    case 'bitter': return [{ change: 'grindCoarser', reason: slow ? 'slowExtraction' : undefined }, { change: 'tempDown' }]
+    case 'weak': return [{ change: 'moreCoffee', reason: ratio > dialIn.weakRatio[brew.method] ? 'highRatio' : undefined }, { change: 'grindFiner' }]
+    case 'heavy': return [{ change: 'lessCoffee', reason: ratio > 0 && ratio < dialIn.heavyRatio[brew.method] ? 'lowRatio' : undefined }, { change: 'grindCoarser' }]
+  }
+}
+
+// V60 time is entered as minutes and seconds but stored as total seconds.
+export function splitTime(total: string) {
+  if (total === '') return { minutes: '', seconds: '' }
+  const value = Math.max(0, Math.round(Number(total)) || 0)
+  return { minutes: String(Math.floor(value / 60)), seconds: String(value % 60) }
+}
+
+export function joinTime(minutes: string, seconds: string) {
+  if (minutes === '' && seconds === '') return ''
+  return String(Math.max(0, Math.round((Number(minutes) || 0) * 60 + (Number(seconds) || 0))))
 }
 
 export function v60Defaults(mode: BrewMode) {

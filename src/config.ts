@@ -23,12 +23,31 @@ export const coffee = {
   ratioDecimals: 2,
 } as const
 
-export const seedGrinders = [
-  { id: 'baratza-encore', name: 'Baratza Encore' },
-  { id: 'comandante-c40', name: 'Comandante C40' },
-  { id: 'timemore-c3', name: 'Timemore Chestnut C3' },
-  { id: '1zpresso-jx', name: '1Zpresso JX' },
+// Name suggestions for the grinder form. New journals start with no grinders.
+export const grinderPresets = [
+  'HiBREW G5', 'Comandante C40', 'Timemore Chestnut C3', '1Zpresso JX', '1Zpresso K-Ultra',
+  'Baratza Encore', 'Fellow Ode', 'Kingrinder K6', 'Niche Zero', 'DF64',
 ] as const
+
+// Texture guidance only; numeric settings differ between grinders.
+export const grindGuides = [
+  { method: 'v60Hot', texture: 'grindMediumFine', tip: 'grindTipV60' },
+  { method: 'v60Iced', texture: 'grindFinerV60', tip: 'grindTipIced' },
+  { method: 'espressoGuide', texture: 'grindFine', tip: 'grindTipEspresso' },
+] as const
+
+// Overall taste of a cup and the one-change-at-a-time dial-in rules (see docs/domain-rules.md).
+export const tasteResults = ['sour', 'bitter', 'weak', 'balanced', 'heavy', 'sweetCup'] as const
+export const tasteEmoji = { sour: '🍋', bitter: '☕', weak: '💧', balanced: '⚖️', heavy: '🪨', sweetCup: '🍯' } as const
+export const dialIn = {
+  // Brews faster than these seconds count as a quick extraction.
+  fastSec: { hot: 150, iced: 120, espresso: 27 },
+  slowSec: { hot: 240, iced: 210, espresso: 35 },
+  // Water (or espresso yield) per gram of coffee.
+  weakRatio: { v60: 17, espresso: 2.5 },
+  heavyRatio: { v60: 14, espresso: 1.8 },
+  tempStepC: 2,
+} as const
 
 export const flavorGroups = [
   { category: 'fruity', tags: ['fruitNote', 'cherry', 'peach', 'apricot', 'plum', 'strawberry', 'blueberry', 'raspberry', 'blackberry', 'cranberry', 'redFruit', 'apple', 'pear', 'grape', 'raisin', 'orange', 'lemon', 'mandarin', 'grapefruit', 'pineapple', 'mango', 'passionFruit', 'papaya', 'guava', 'kiwi', 'banana', 'melon', 'watermelon', 'pomegranate', 'dateFruit', 'tamarind', 'driedFruit', 'citrus', 'berry', 'stoneFruit', 'tropical'] },

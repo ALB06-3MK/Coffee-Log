@@ -1,0 +1,197 @@
+import { Check, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
+import { GlassIcon, PageHeading } from '../components'
+import { formatTime } from '../i18n'
+import type { Translate } from '../i18n'
+import { EspressoArt, IcedArt, V60Art } from '../illustrations'
+import { paths } from '../routes'
+
+type Kind = 'hot' | 'iced' | 'espresso'
+type Phase = 'setup' | 'countdown' | 'running' | 'done'
+
+/** Elapsed seconds from clock timestamps, so the timer stays right when the phone is locked. */
+export function elapsedSeconds(startedAt: number, pausedMs: number, now: number) {
+  return Math.max(0, Math.floor((now - startedAt - pausedMs) / 1000))
+}
+
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    if (!active || !('wakeLock' in navigator)) return
+    let lock: WakeLockSentinel | undefined
+    let cancelled = false
+    navigator.wakeLock.request('screen').then((sentinel) => {
+      if (cancelled) void sentinel.release()
+      else lock = sentinel
+    }).catch(() => undefined)
+    return () => {
+      cancelled = true
+      void lock?.release()
+    }
+  }, [active])
+}
+
+export function BrewNow({ t }: { t: Translate }) {
+  const [kind, setKind] = useState<Kind>('hot')
+  const [pours, setPours] = useState(4)
+  const [useCountdown, setUseCountdown] = useState(true)
+  const [phase, setPhase] = useState<Phase>('setup')
+  const [count, setCount] = useState(3)
+  const [startedAt, setStartedAt] = useState(0)
+  const [pausedAt, setPausedAt] = useState<number>()
+  const [pausedMs, setPausedMs] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  const [marks, setMarks] = useState<number[]>([])
+  const [finalSeconds, setFinalSeconds] = useState(0)
+  const steps = kind === 'espresso' ? 1 : pours
+  useWakeLock(phase === 'countdown' || phase === 'running')
+
+  useEffect(() => {
+    if (phase !== 'countdown') return
+    if (count === 0) {
+      setStartedAt(Date.now())
+      setNow(Date.now())
+      setPhase('running')
+      return
+    }
+    navigator.vibrate?.(60)
+    const id = window.setTimeout(() => setCount((value) => value - 1), 1000)
+    return () => window.clearTimeout(id)
+  }, [phase, count])
+
+  useEffect(() => {
+    if (phase !== 'running' || pausedAt !== undefined) return
+    const id = window.setInterval(() => setNow(Date.now()), 250)
+    return () => window.clearInterval(id)
+  }, [phase, pausedAt])
+
+  const seconds = phase === 'done' ? finalSeconds : elapsedSeconds(startedAt, pausedMs + (pausedAt ? now - pausedAt : 0), now)
+  const currentPour = Math.min(marks.length + 1, steps)
+
+  function start() {
+    setMarks([])
+    setPausedMs(0)
+    setPausedAt(undefined)
+    if (useCountdown) {
+      setCount(3)
+      setPhase('countdown')
+    } else {
+      setStartedAt(Date.now())
+      setNow(Date.now())
+      setPhase('running')
+    }
+  }
+
+  function togglePause() {
+    const time = Date.now()
+    if (pausedAt === undefined) setPausedAt(time)
+    else {
+      setPausedMs((value) => value + time - pausedAt)
+      setPausedAt(undefined)
+    }
+    setNow(time)
+  }
+
+  function nextPour() {
+    navigator.vibrate?.(40)
+    setMarks((list) => [...list, seconds])
+  }
+
+  function finish() {
+    setFinalSeconds(seconds)
+    setPhase('done')
+    navigator.vibrate?.([60, 60, 120])
+  }
+
+  if (phase === 'setup') {
+    return (
+      <div className="page-stack narrow-page brew-now">
+        <PageHeading title={t('brewNow')} subtitle={t('brewNowIntro')} />
+        <div className="panel form-section section-stack">
+          <div className="method-cards" role="group" aria-label={t('method')}>
+            {([
+              ['hot', <V60Art key="a" />, t('v60'), t('hot')],
+              ['iced', <IcedArt key="b" />, t('v60'), t('iced')],
+              ['espresso', <EspressoArt key="c" />, t('espresso'), t('espressoShot')],
+            ] as const).map(([value, art, label, note]) => (
+              <button key={value} type="button" className="method-card" aria-pressed={kind === value} onClick={() => setKind(value)}>
+                {art}<span>{label}<small className="block">{note}</small></span>
+              </button>
+            ))}
+          </div>
+          {kind !== 'espresso' && (
+            <div className="brew-now-row">
+              <span className="field-label">{t('poursCount')}</span>
+              <div className="stepper" role="group" aria-label={t('poursCount')}>
+                <button type="button" aria-label={t('removePour')} disabled={pours <= 1} onClick={() => setPours(pours - 1)}><Minus size={18} /></button>
+                <output>{pours}</output>
+                <button type="button" aria-label={t('addPour')} disabled={pours >= 8} onClick={() => setPours(pours + 1)}><Plus size={18} /></button>
+              </div>
+            </div>
+          )}
+          <label className="brew-now-row">
+            <span className="field-label">{t('countdownFirst')}</span>
+            <input type="checkbox" className="switch" checked={useCountdown} onChange={(event) => setUseCountdown(event.target.checked)} />
+          </label>
+        </div>
+        <button type="button" className="button button-primary brew-now-start" onClick={start}>
+          <Play size={22} aria-hidden="true" />{t('startTimer')}
+        </button>
+      </div>
+    )
+  }
+
+  if (phase === 'countdown') {
+    return (
+      <div className="brew-now-stage" role="timer" aria-live="assertive">
+        <span key={count} className="countdown-number">{count || '☕'}</span>
+        <p>{t('getReady')}</p>
+        <button type="button" className="button button-quiet" onClick={() => setPhase('setup')}>{t('cancel')}</button>
+      </div>
+    )
+  }
+
+  const progress = Math.min(1, seconds / (kind === 'espresso' ? 30 : kind === 'iced' ? 150 : 180))
+  return (
+    <div className="brew-now-stage" data-paused={pausedAt !== undefined || undefined}>
+      <div className="timer-ring" style={{ '--p': progress } as CSSProperties}>
+        <time role="timer" aria-live="off" dir="ltr">{formatTime(seconds)}</time>
+        {phase === 'running' && kind !== 'espresso' && <span className="timer-step">{t('pour')} {currentPour} / {steps}</span>}
+        {phase === 'done' && <span className="timer-step">{t('brewDone')}</span>}
+      </div>
+
+      {kind !== 'espresso' && (
+        <ol className="pour-dots" aria-label={t('pours')}>
+          {Array.from({ length: steps }, (_, index) => (
+            <li key={index} data-state={index < marks.length || phase === 'done' ? 'done' : index === marks.length ? 'now' : 'next'}>
+              <span>{index + 1}</span>
+              {marks[index] !== undefined && <small dir="ltr">{formatTime(marks[index])}</small>}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {phase === 'running' ? (
+        <div className="brew-now-controls">
+          <button type="button" className="round-button" aria-label={t(pausedAt === undefined ? 'pause' : 'resume')} onClick={togglePause}>
+            {pausedAt === undefined ? <Pause size={26} /> : <Play size={26} />}
+          </button>
+          {kind !== 'espresso' && marks.length < steps - 1 && (
+            <button type="button" className="button button-secondary big" onClick={nextPour}>
+              <SkipForward size={20} aria-hidden="true" />{t('nextPour')}
+            </button>
+          )}
+          <button type="button" className="round-button finish" aria-label={t('finishBrew')} onClick={finish}><Check size={28} /></button>
+        </div>
+      ) : (
+        <div className="brew-now-done">
+          <GlassIcon tone="leaf" size="xl" emoji="🎉" />
+          <a className="button button-primary" href={paths.newBrewWithTime(finalSeconds, kind)}>{t('logThisBrew')}</a>
+          <button type="button" className="button button-secondary" onClick={() => setPhase('setup')}>
+            <RotateCcw size={18} aria-hidden="true" />{t('brewAgain')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -3,6 +3,7 @@ import gzip
 import hashlib
 import json
 import re
+import unicodedata
 
 from build_reference import ProductPage, product_facts, split_label
 from crawl_catalog import CACHE, OUTPUT, canonical, key
@@ -18,6 +19,12 @@ LABELS = {
 }
 
 
+def plain(text):
+    """Drops emoji and other symbols that roasters add next to their notes."""
+    kept = "".join(c for c in text if not unicodedata.category(c).startswith("S") and c not in "‍️︎")
+    return " ".join(kept.split())
+
+
 def tasting_facts(lines):
     facts = {}
     notes = []
@@ -29,14 +36,16 @@ def tasting_facts(lines):
         if field == "body" and len(value.split()) <= 4:
             facts.setdefault("body", value)
         if field == "tastingNotes":
-            parts = re.split(r"\s*(?:[،,|؛;]|\s[-–.]\s)\s*", value)
-            if all(1 <= len(part.split()) <= 6 for part in parts):
+            parts = [plain(part) for part in re.split(r"\s*(?:[،,|؛;/]|\s[-–.]\s)\s*", value)]
+            parts = [part for part in parts if part]
+            if parts and all(1 <= len(part.split()) <= 6 for part in parts):
                 notes.extend(parts)
     if notes:
         facts["tastingNotes"] = list(dict.fromkeys(notes))
-    process = product_facts(lines).get("process")
-    if process:
-        facts["process"] = process
+    product = product_facts(lines)
+    for field in ("process", "variety"):
+        if product.get(field):
+            facts[field] = product[field]
     return facts
 
 

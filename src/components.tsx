@@ -1,10 +1,24 @@
-import { Check, ChevronDown, Star } from 'lucide-react'
+import { ChevronDown, Search, Star, X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import type { ComponentProps, ReactNode } from 'react'
 import { flavorGroups, ratings } from './config'
+import { categoryEmoji, flavorCategory, flavorEmoji, noteVisual } from './flavor-icons'
 import { translations } from './i18n'
 import type { Message, Translate } from './i18n'
 import type { FlavorTag, Locale } from './models'
+
+export type Tone = 'cherry' | 'leaf' | 'honey' | 'plum' | 'roast'
+
+export function GlassIcon({ children, tone = 'cherry', size, emoji, label }: {
+  children?: ReactNode; tone?: string; size?: 'sm' | 'lg' | 'xl'; emoji?: string; label?: string
+}) {
+  return (
+    <span className="glass-icon" data-tone={tone} data-size={size} role={label ? 'img' : undefined}
+      aria-label={label} aria-hidden={label ? undefined : true}>
+      {emoji ? <span className="emoji">{emoji}</span> : children}
+    </span>
+  )
+}
 
 export function PageHeading({
   title, subtitle, action,
@@ -23,13 +37,13 @@ export function PageHeading({
 }
 
 export function Section({
-  title, children, icon, className = '',
-}: { title: string; children: ReactNode; icon?: ReactNode; className?: string }) {
+  title, children, icon, tone = 'cherry', className = '',
+}: { title: string; children: ReactNode; icon?: ReactNode; tone?: string; className?: string }) {
   const id = useId()
   return (
     <section className={'panel form-section ' + className} aria-labelledby={id}>
       <div className="section-heading">
-        {icon && <span className="section-icon">{icon}</span>}
+        {icon && <GlassIcon tone={tone}>{icon}</GlassIcon>}
         <h2 id={id}>{title}</h2>
       </div>
       {children}
@@ -38,11 +52,11 @@ export function Section({
 }
 
 export function EmptyState({
-  title, description, icon, action,
-}: { title: string; description: string; icon: ReactNode; action?: ReactNode }) {
+  title, description, icon, action, tone = 'cherry',
+}: { title: string; description: string; icon: ReactNode; action?: ReactNode; tone?: string }) {
   return (
     <div className="panel empty-state">
-      <div className="empty-icon">{icon}</div>
+      <GlassIcon tone={tone} size="xl">{icon}</GlassIcon>
       <h2>{title}</h2>
       <p>{description}</p>
       {action}
@@ -50,7 +64,7 @@ export function EmptyState({
   )
 }
 
-type LabeledField = { label: string; hint?: ReactNode }
+type LabeledField = { label: ReactNode; hint?: ReactNode }
 
 export function InputField({
   label, hint, unit, id: providedId, ...props
@@ -68,6 +82,16 @@ export function InputField({
         {unit && <span className="input-unit" id={unitId}>{unit}</span>}
       </div>
       {hint && <div className="field-hint" id={hintId}>{hint}</div>}
+    </div>
+  )
+}
+
+export function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <div className="search-field">
+      <Search size={18} aria-hidden="true" />
+      <input type="search" aria-label={label} placeholder={label} value={value} dir="auto"
+        onChange={(event) => onChange(event.target.value)} />
     </div>
   )
 }
@@ -132,34 +156,56 @@ export function FlavorPicker({ value, onChange, locale, t, label }: {
   label: string
 }) {
   return (
+    <div className="flavor-layout">
     <div className="flavor-groups" role="group" aria-label={label}>
-      {flavorGroups.map(({ category, tags }) => (
-        <fieldset key={category} className="flavor-group" data-category={category}>
-          <legend>{t(category)}</legend>
-          <div className="chip-list">
-            {tags.map((tag) => {
-              const selected = value.includes(tag)
-              const tagsAfterToggle = () => selected
-                ? value.filter((chosen) => chosen !== tag)
-                : [...value, tag]
-              return (
-                <button type="button" className="flavor-chip" key={tag} aria-pressed={selected}
-                  onClick={() => onChange(tagsAfterToggle())}>
-                  <Check size={14} className="flavor-check" aria-hidden="true" />
-                  <span className="flavor-chip-labels">
-                    <span lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
-                      {locale === 'ar' ? arabic(tag) : english(tag)}
+      {flavorGroups.map(({ category, tags }) => {
+        const chosen = tags.filter((tag) => value.includes(tag)).length
+        return (
+          <details key={category} className="flavor-group" data-tone={category} open={chosen > 0 || undefined}>
+            <summary>
+              <GlassIcon tone={category} emoji={categoryEmoji[category]} />
+              <span>{t(category)}</span>
+              {chosen > 0 && <span className="count" aria-label={String(chosen)}>{chosen}</span>}
+              <ChevronDown size={18} className="chevron" aria-hidden="true" />
+            </summary>
+            <div className="chip-list">
+              {tags.map((tag) => {
+                const selected = value.includes(tag)
+                return (
+                  <button type="button" className="flavor-chip" key={tag} aria-pressed={selected}
+                    onClick={() => onChange(selected ? value.filter((item) => item !== tag) : [...value, tag])}>
+                    <span className="emoji" aria-hidden="true">{flavorEmoji[tag]}</span>
+                    <span className="flavor-chip-labels">
+                      <span lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
+                        {locale === 'ar' ? arabic(tag) : english(tag)}
+                      </span>
+                      <span lang={locale === 'ar' ? 'en' : 'ar'} dir={locale === 'ar' ? 'ltr' : 'rtl'}>
+                        {locale === 'ar' ? english(tag) : arabic(tag)}
+                      </span>
                     </span>
-                    <span lang={locale === 'ar' ? 'en' : 'ar'} dir={locale === 'ar' ? 'ltr' : 'rtl'}>
-                      {locale === 'ar' ? english(tag) : arabic(tag)}
-                    </span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
-      ))}
+                  </button>
+                )
+              })}
+            </div>
+          </details>
+        )
+      })}
+    </div>
+    <aside className="flavor-summary" aria-live="polite">
+      <h3>{t('chosenFlavors')} {value.length > 0 && <span className="count">{value.length}</span>}</h3>
+      {value.length ? (
+        <ul>
+          {value.map((tag) => (
+            <li key={tag} data-tone={flavorCategory(tag)}>
+              <span className="emoji" aria-hidden="true">{flavorEmoji[tag]}</span>
+              <span className="min-w-0 flex-1">{t(tag)}</span>
+              <button type="button" aria-label={t('removeFlavor') + ' ' + t(tag)}
+                onClick={() => onChange(value.filter((item) => item !== tag))}><X size={15} /></button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="muted">{t('noFlavorsYet')}</p>}
+    </aside>
     </div>
   )
 }
@@ -167,7 +213,44 @@ export function FlavorPicker({ value, onChange, locale, t, label }: {
 export function FlavorBadges({ tags, t }: { tags: FlavorTag[]; t: Translate }) {
   return (
     <ul className="flavor-badges">
-      {tags.map((tag) => <li key={tag}>{t(tag)}</li>)}
+      {tags.map((tag) => <li key={tag}><span aria-hidden="true">{flavorEmoji[tag]}</span>{t(tag)}</li>)}
+    </ul>
+  )
+}
+
+/** Large, readable tiles for tasting notes (catalog text or chips). */
+/** Short facts shown as soft pills instead of a dot-separated line. */
+export function MetaPills({ items, className = '' }: { items: (ReactNode | false | undefined | null | '')[]; className?: string }) {
+  const shown = items.filter((item) => item !== false && item !== undefined && item !== null && item !== '')
+  if (!shown.length) return null
+  return (
+    <span className={'meta-pills ' + className}>
+      {shown.map((item, index) => <span key={index} className="meta-pill"><bdi>{item}</bdi></span>)}
+    </span>
+  )
+}
+
+/** Keeps Latin runs such as "(Anaerobic Natural)" intact inside Arabic text. */
+export function MixedText({ text = '' }: { text?: string }) {
+  const parts = text.split(/(\(?[A-Za-z][A-Za-z0-9 .'&/+-]*\)?)/)
+  return <>{parts.map((part, index) => index % 2 ? <bdi key={index} dir="ltr">{part}</bdi> : part)}</>
+}
+
+export function NoteTiles({ notes, tags, t, compact }: {
+  notes?: readonly string[]; tags?: readonly FlavorTag[]; t: Translate; compact?: boolean
+}) {
+  const items = notes?.length
+    ? notes.map((note) => ({ key: note, label: note, ...noteVisual(note) }))
+    : (tags ?? []).map((tag) => ({ key: tag, label: t(tag), emoji: flavorEmoji[tag], category: flavorCategory(tag) }))
+  if (!items.length) return null
+  return (
+    <ul className="note-tiles" data-compact={compact || undefined}>
+      {items.map((item) => (
+        <li key={item.key} className="note-tile">
+          <GlassIcon tone={item.category} emoji={item.emoji} size={compact ? undefined : 'lg'} />
+          <span dir="auto">{item.label}</span>
+        </li>
+      ))}
     </ul>
   )
 }
@@ -185,7 +268,7 @@ export function RatingPicker({ value, onChange, t }: {
           <button type="button" key={score} className="rating-button"
             aria-label={score + ' / ' + ratings.length + ' ' + t('stars')}
             aria-pressed={score === value} onClick={() => onChange(score === value ? undefined : score)}>
-            <Star size={24} className={score <= (value ?? 0) ? 'filled-star' : undefined} aria-hidden="true" />
+            <Star size={28} className={score <= (value ?? 0) ? 'filled-star' : undefined} aria-hidden="true" />
           </button>
         ))}
         <bdi className="rating-value">{value ? value + ' / ' + ratings.length : t('unrated')}</bdi>

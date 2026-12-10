@@ -8,6 +8,7 @@ import {
   locales,
   quickFreshnessLevels,
   roastLevels,
+  tasteResults,
   themes,
 } from './config'
 
@@ -72,11 +73,14 @@ export const beanSchema = z.object({
   ...entity,
   name: requiredText,
   origin: requiredText,
-  region: requiredText,
-  variety: requiredText,
-  process: requiredText,
+  // Region, variety and process are optional; older backups always contain text here.
+  region: z.string().trim(),
+  variety: z.string().trim(),
+  process: z.string().trim(),
   roast: z.enum(roastLevels),
   body: z.string().optional(),
+  // Tasting notes as printed by the roaster, kept verbatim alongside the matched chips.
+  bagNotes: z.array(requiredText).max(24).optional(),
   roaster: z.string().optional(),
   referenceSource: sourceUrl.optional(),
   bagTags: tags,
@@ -103,6 +107,8 @@ const brewFields = {
   flavors: tags,
   notes: z.string(),
   rating: z.number().int().min(1).max(5).optional(),
+  // Overall taste of the cup; optional so older v1 backups stay valid.
+  taste: z.enum(tasteResults).optional(),
 }
 
 export const brewSchema = z.discriminatedUnion('method', [

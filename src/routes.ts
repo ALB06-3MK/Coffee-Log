@@ -18,12 +18,16 @@ export const paths = {
   addGrinderForBrew: '#/grinders/new?next=brew',
   editGrinder: (id: string) => '#/grinders/' + encodeURIComponent(id) + '/edit',
   settings: '#/settings',
+  tasteGuide: '#/taste-guide',
+  share: '#/share',
+  brewNow: '#/brew-now',
+  newBrewWithTime: (seconds: number, method: string) => '#/new-brew?' + new URLSearchParams({ time: String(seconds), method }),
 } as const
 
 type Route =
-  | { page: 'history' | 'beans' | 'grinders' | 'settings' | 'missing' }
+  | { page: 'history' | 'beans' | 'grinders' | 'settings' | 'missing' | 'taste-guide' | 'share' | 'brew-now' }
   | { page: 'roasters'; group?: string }
-  | { page: 'brew-form'; intent: 'new' }
+  | { page: 'brew-form'; intent: 'new'; time?: number; method?: string }
   | { page: 'brew-form'; intent: 'edit' | 'repeat'; id: string }
   | { page: 'brew-details'; id: string }
   | { page: 'bean-form' | 'grinder-form'; id?: string; next?: 'brew'; source?: string }
@@ -37,6 +41,13 @@ function parseRoute(hash: string): Route {
   if (hash === paths.beans) return { page: 'beans' }
   if (hash === paths.grinders) return { page: 'grinders' }
   if (hash === paths.settings) return { page: 'settings' }
+  if (hash === paths.tasteGuide) return { page: 'taste-guide' }
+  if (hash === paths.share) return { page: 'share' }
+  if (hash === paths.brewNow) return { page: 'brew-now' }
+  if (path === paths.newBrew && params.has('time')) {
+    const time = Number(params.get('time'))
+    return { page: 'brew-form', intent: 'new', time: Number.isInteger(time) && time > 0 ? time : undefined, method: params.get('method') ?? undefined }
+  }
   if (hash === paths.newBrew) return { page: 'brew-form', intent: 'new' }
   if (hash === paths.addBean) return { page: 'bean-form' }
   if (hash === paths.addBeanForBrew) return { page: 'bean-form', next: 'brew' }
@@ -78,10 +89,13 @@ export function navigate(href: string) {
 
 export function activePage(route: Route) {
   switch (route.page) {
-    case 'bean-form': return 'beans'
+    case 'bean-form':
+    case 'roasters': return 'beans'
     case 'grinder-form': return 'grinders'
     case 'brew-form': return route.intent === 'edit' ? 'history' : 'newBrew'
     case 'brew-details': return 'history'
+    case 'taste-guide': return 'beans'
+    case 'brew-now': return 'newBrew'
     default: return route.page
   }
 }

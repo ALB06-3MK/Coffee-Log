@@ -9,7 +9,10 @@
 
 ## Visual language
 
-- Use warm paper and espresso tones, with a brick-red accent and a quiet coffee photograph on the home hero. Keep decoration subordinate to action.
+- Use the "coffee leaf and cherry" palette: calm sage surfaces, deep roast text, and a coffee-cherry red accent, with honey, leaf and plum as secondary tones. Keep the quiet coffee photograph on the home hero. Keep decoration subordinate to action.
+- Show icons inside soft glass tiles (`GlassIcon`, tone by meaning) and give flavors and tasting notes an emoji. Use the bundled SVG illustrations (V60, iced, espresso, bean, grinder) for method choice and empty states. Show origin flags only where the platform renders them as pictures.
+- Keep motion purposeful: one entrance per screen, sheets that slide up, chips that respond to a tap, and gentle steam on the hero. Respect reduced-motion preferences.
+- Put beans and roasters under one Beans area with two tabs. A catalog bean opens in a bottom sheet with its name and country, its tasting notes as large tiles, and its stated facts.
 - Offer system, light, and dark themes. Use theme tokens for surfaces, borders, text, accent, and focus. Preserve accessible contrast in each theme. Respect reduced-motion preferences.
 - Use a bundled Arabic font, readable labels and body text, and a clear hierarchy. Keep fields vertically grouped by task. Show grouped flavor chips with Arabic and English labels in both locales.
 

@@ -32,15 +32,15 @@ export function QuickLog({ brew, t }: { brew: Brew; t: Translate }) {
       setSaving(false)
     }
   }
-  return <form onSubmit={event => { event.preventDefault(); void log() }}>
+  return <form className="quick-log" onSubmit={event => { event.preventDefault(); void log() }}>
     {editing && <div className="fields-grid">
       <InputField label={t('dose')} unit={t('grams')} type="number" min="0.01" step="any" required value={dose} onChange={e => setDose(e.target.value)} />
       <InputField label={t('grindSetting')} required value={grind} onChange={e => setGrind(e.target.value)} />
       <InputField label={t('temp')} unit={t('celsius')} type="number" min="0.01" step="any" required value={temp} onChange={e => setTemp(e.target.value)} />
     </div>}
     <div className="button-row">
-      <button className="button button-primary" disabled={saving}>{t('quickAgain')}</button>
-      <button type="button" className="button button-secondary" aria-expanded={editing} onClick={() => setEditing(!editing)}>{t('quickAdjust')}</button>
+      <button className="button button-secondary" disabled={saving}>{t('quickAgain')}</button>
+      <button type="button" className="button button-quiet" aria-expanded={editing} onClick={() => setEditing(!editing)}>{t('quickAdjust')}</button>
     </div>
     {failed && <p role="alert">{t('saveFailed')}</p>}
   </form>

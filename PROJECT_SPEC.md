@@ -5,7 +5,7 @@ Coffee Log is a mobile-first Arabic coffee journal for daily V60 and espresso br
 ## Phase 1 — Local coffee journal
 
 1. Establish repository documentation, tooling, tests, a lockfile, and Git milestones.
-2. Implement beans and grinder collections. A bean records name, origin, region, variety, process, roast level, optional body and roaster, bag flavor tags, optional bag photo, and either a quick freshness category or roast date. Prefill a short, editable grinder list. Custom grinders and free-text settings accommodate different scales.
+2. Implement beans and grinder collections. A bean records name, origin, region, variety, process, roast level, optional body and roaster, bag flavor tags, optional bag photo, and either a quick freshness category or roast date. Region, variety and process are optional. Users add their own grinders, with optional common-name chips. Custom grinders and free-text settings accommodate different scales.
 3. Implement V60 and espresso entry. Each brew stores the bean, grinder, and a snapshot of the grind setting. V60 starts at 20 g, supports hot and iced, editable water, ice and pours, temperature, time, and notes. Espresso starts at 18 g in and 36 g out, supports a live ratio and manual yield, and warns softly about times outside 27–35 seconds. Both show an editable roast-based temperature suggestion.
 4. Put bilingual flavor chips in grouped, tap-friendly sections. Both methods support notes and a 1–5 star rating. List saved brews in history, filter by bean, method, and exact rating, and support viewing, editing, and repeating a brew.
 5. Provide collection, history, new-brew, and settings screens with Arabic RTL by default, English fallback, and system, light, and dark themes. Export and restore the complete local database, including photos and UI preferences.
@@ -29,20 +29,20 @@ Persist these shapes in `src/models.ts`. IDs are strings and timestamps are ISO 
 
 | Record | Fields |
 | --- | --- |
-| Bean | ID, name, origin, region, variety, process, light/medium/dark roast, optional body, optional roaster and reference source URL, bag flavor tag IDs, optional image data URL, quick category or precise roast date, created and updated timestamps |
+| Bean | ID, name, origin, optional region, variety and process (may be empty), light/medium/dark roast, optional body, optional roaster and reference source URL, bag flavor tag IDs, optional roaster tasting notes as written, optional image data URL, quick category or precise roast date, created and updated timestamps |
 | Grinder | ID, name, free-text default setting, created and updated timestamps |
 | Brew | ID, brewed timestamp, updated timestamp, bean ID, grinder ID, grind setting snapshot, dose g, water temperature °C, total seconds, flavor tag IDs, notes, optional integer rating |
 | V60 brew | Common brew fields plus hot/iced mode, hot water ml, ice g, and an ordered list of pour volumes in ml |
 | Espresso brew | Common brew fields plus yield g and whether yield was manually set |
 | Preferences | Singleton ID, Arabic/English locale, system/light/dark theme |
 | Backup v1 | Schema version, export timestamp, all beans, grinders, brews, and preferences |
-| Reference bean | Roaster, name, origin, optional variety, process, roast level and roast date, product source URL, and optional method-specific recipe measurements |
+| Reference bean | Roaster, optional store-provided English roaster name, name, origin, optional region, variety, process, body, tasting notes, bag weights, roast level and roast date, product source URL, and optional method-specific recipe measurements |
 
 ## Design decisions
 
 - Keep all rules and numeric defaults in `src/config.ts` and behavior in pure functions. See [domain rules](docs/domain-rules.md) for freshness boundaries, ratio conventions, and taxonomy.
 - Preserve historical brew settings. Repeating a brew opens a prefilled, unsaved draft. Editing retains the original brew time.
-- Beans and grinders must exist before a brew is saved. Grinders ship with editable names and blank default settings because grind values vary. Start the history and bean collection empty.
+- Beans and grinders must exist before a brew is saved. No grinders are seeded; users add their own because grind scales vary, and the app gives texture guidance only, never click numbers. Start the history, bean and grinder collections empty. Existing installs keep any grinders already saved, and unused grinders can be deleted.
 - Use a versioned JSON file, validate record shapes and references before restoring, and replace the local database only after explicit confirmation. IndexedDB data belongs to the current browser profile and origin.
 - Use CSS logical properties and a two-dictionary translation function with English fallback. Bundle visual assets locally and precache the app shell for offline use after the initial online visit. See [UI rules](docs/ui-rules.md).
 - Use a static deployment with HTTPS. Notify open tabs when an update has activated and let users reload after saving any draft. Keep repository setup portable and put optional migration drafts in documentation.
@@ -66,6 +66,8 @@ For a future schema change, version IndexedDB and the JSON format independently.
 
 ## Current status
 
+- Feedback round 2 (2026-12-10). Search matches the start of a name or word (typing س shows only names starting with س). The flavor pickers show a summary of chosen flavors beside the list. The brew form records the cup taste (sour, bitter, light, balanced, heavy, sweet) and shows dial-in advice; a cup that needs adjusting gets an advice sheet before the final save. Taste appears in brew details and the VS comparison. A taste guide (Beans tab) explains each taste, its causes and the fix, plus how bag notes change expectations. A Share page (after Grinders) builds animated recipe cards from saved brews or a hand-written recipe and shares them as text or a PNG image. "Brew now!" offers a pour-count timer with an optional 3-2-1 countdown, clock-based timing, wake lock, and a link that opens the brew form with the time filled.
+- Redesign milestone (2026-12-10). New "coffee leaf and cherry" palette for light and dark, glass icon tiles, emoji flavor chips grouped in collapsible sections, SVG method illustrations, a floating iPhone-style tab bar, one entrance motion per screen, and a greeting plus weekly summary on the home screen. Beans has two tabs (my beans, roasters); catalog beans open in a bottom sheet with large tasting-note tiles and add straight to the bean form, which fills roaster, region, variety, process and notes from the listing. The brew form uses three method cards; iPhone-style scroll wheels for dose, water temperature (85–95 °C) and time (V60 0–25 min and 0–59 s); −/+10 buttons for water and ice; a separate grind recommendation; and English units. Best Recipe was removed from the form. Comparison shows two brew picks (bean, method, hot or iced, numbered per bean instead of a date) facing each other with animated bars. Brew details lead with ratio, dose and time, then a grinder row and a pour timeline. Facts use pills instead of dot separators. The bean form searches roasters as you type and lists the chosen roaster's beans with notes. Grinders are no longer seeded.
 - Local catalog branch. The Arabic-first offline PWA logs hot/iced V60 and espresso and supports editable repeats, one-tap Quick Log, grinders, ratings, bag photos, optional tasting tags and method-specific peak guidance. History supports filtering, comparison and print/PDF. Settings exports JSON or CSV and restores validated JSON in one transaction.
 - The local roaster catalog supports search, editable bean prefills and published tasting-note matching. See [reference-data.md](docs/reference-data.md) for measured coverage, sources and gaps. Personal ranked recipes are available on the brew form. The guided recipe library and timer remain roadmap items.
 - Production Dexie and backup formats are v1. Tests reopen an independently seeded v1 database, exercise a test-only future upgrade, and compare complete records after exporting and restoring JSON. The large-history browser suite checks 5,000 brews, 5,000 synthetic catalog rows, Arabic mobile layout, keyboard focus, direct and editable repeats, backup validation and offline reload.
@@ -79,6 +81,9 @@ For a future schema change, version IndexedDB and the JSON format independently.
 - Checks include a real backup download and restore, an invalid import, keyboard focus, an empty bean collection, primary page widths and console errors during the brew flow. Automated checks do not cover every assistive technology, error condition or device.
 
 ## Next steps
+
+- After the owner reviews on an iPhone: statistics, an optional per-bean page, then a private GitHub Pages deployment for "Add to Home Screen". Each friend keeps their own on-device data.
+- Roasters whose store pages give only an Arabic name stay in Arabic. Add an English name only from a roaster or store source, never by guessing.
 
 - Repeat mobile regression checks after changes. Use `node scripts/audit-mobile.mjs` with the built local app and inspect LCP and main-thread blocking under the default mobile simulation. A diagnostic trace included GPU tasks and unattributed tasks. Add timer and recipe-library smoke paths as those screens ship. Broader screen-reader and physical-device coverage remains open.
 
@@ -126,6 +131,8 @@ M7 - FINAL QA AND HANDOFF
 
 ## CHANGELOG
 
+- 2026-12-10 — Feedback round 2: first-letter search, chosen-flavor summary, cup taste with dial-in advice before saving, taste in comparison and details, taste guide, Share page with recipe cards and PNG export, and a Brew now! pour timer.
+- 2026-12-10 — Redesign: new palette, glass icons, illustrations and motion; beans and roasters tabs with a bean sheet; auto-filled bean form with optional region, variety and process; method cards and minutes-and-seconds V60 time; user-added grinders with texture guidance; refreshed catalog with region, variety, process, tasting notes and store-provided English roaster names.
 - 2026-11-26 — Added the Arabic guide and fresh-session commands, replaced stale status counts and recorded measured results and outstanding QA.
 - 2026-11-26 — Added mobile Lighthouse, improved history startup and route focus, and verified Arabic mobile layout and error handling.
 - 2026-11-26 — Added reproducible offline Playwright flows and a dev-only large-data benchmark. Long brew histories and roaster bean lists render a measured window of rows.

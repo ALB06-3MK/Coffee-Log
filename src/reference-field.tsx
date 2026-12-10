@@ -51,7 +51,7 @@ export function ReferenceBeanField({ field, label, suggestionLabel, value, refer
                 setOpen(false)
               }}>
                 <strong dir="auto">{bean[field]}</strong>
-                <span dir="auto">{[bean.roaster, bean.name, bean.origin].filter((text) => text !== bean[field]).join(' · ')}</span>
+                <span dir="auto">{[bean.roaster, bean.name, bean.origin].filter((text) => text !== bean[field]).join(' — ')}</span>
               </button>
             </li>
           ))}

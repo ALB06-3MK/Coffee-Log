@@ -67,7 +67,22 @@ class ProductHeading(HTMLParser):
             self.heading.append(data)
 
 
-def parse_item(title, url, category="", html=""):
+ROASTER_WORDS = re.compile(r"^(?:coffee-)?(?:coffee-beans-)?|-?(?:roasters?|roastery|roasting)$", re.I)
+
+
+def category_english(url, label):
+    """English roaster name taken only from the store's own category slug or label."""
+    latin = re.findall(r"[A-Za-z][A-Za-z0-9 ]*", label)
+    if latin:
+        return " ".join(part.strip() for part in latin).strip()
+    slug = unquote(urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1])
+    if not re.fullmatch(r"[a-z0-9-]+", slug):
+        return ""
+    words = ROASTER_WORDS.sub("", slug).strip("-")
+    return " ".join(word[:1].upper() + word[1:] for word in words.split("-") if word)
+
+
+def parse_item(title, url, category="", html="", category_en=""):
     site = urlsplit(url).netloc
     if not title and html:
         header = ProductHeading()
@@ -81,7 +96,7 @@ def parse_item(title, url, category="", html=""):
     brand = product.get("brand") or {}
     brand = brand.get("name", "") if isinstance(brand, dict) else str(brand)
     segments = [clean(part) for part in brand.split("|")]
-    english = next((part for part in segments if re.search("[A-Za-z]", part) and not re.search("[ء-ي]", part)), "")
+    english = category_en or next((part for part in segments if re.search("[A-Za-z]", part) and not re.search("[ء-ي]", part)), "")
     roaster = category or segments[0]
     if site == urlsplit(MODERN).netloc and "|" in name:
         prefix, name = name.split("|", 1)
@@ -111,6 +126,10 @@ def parse_item(title, url, category="", html=""):
         label, region = split_label(line)
         if label in ("المنطقة", "region", "المنطقه", "الاقليم") and 0 < len(region) <= 60:
             facts["region"] = region
+    joined = re.match(r"^(.+?)\s+[–-]\s+(?:منطق[ةه]\s+)?(.+)$", facts.get("origin", ""))
+    if joined and leading_origin(joined[1]) and len(joined[2]) <= 40:
+        facts["origin"] = joined[1].strip()
+        facts.setdefault("region", joined[2].strip())
     if not category and not (facts.get("variety") or facts.get("process") or origin or re.search("خلطه|بلند|blend", key(name))):
         return None, "unclassified"
     if not name or not roaster:
@@ -191,7 +210,8 @@ def category_listings(reader):
             html = reader.read(first + (f"?page={page_number}" if page_number > 1 else ""))
             listing = next((n for n in ProductPage(html).structured if n.get("@type") == "ItemList"), {})
             items = listing.get("itemListElement", [])
-            new = {canonical(i["url"]): (i["name"], label) for i in items if i.get("url") and i.get("name")}
+            english = category_english(url, label)
+            new = {canonical(i["url"]): (i["name"], label, english) for i in items if i.get("url") and i.get("name")}
             if not new.keys() - seen:
                 break
             listed.update(new)
@@ -219,6 +239,15 @@ def merge(records):
         match["weightsG"] = sorted(set(match.get("weightsG", [])) | set(row.get("weightsG", [])))
         sources = match["sources"] + row["sources"]
         match["sources"] = list({s["url"]: s for s in sources}.values())
+    english = {}
+    for variants in result.values():
+        for row in variants:
+            if row.get("roasterEn"):
+                english.setdefault(key(row["roaster"]), row["roasterEn"])
+    for variants in result.values():
+        for row in variants:
+            if not row.get("roasterEn") and key(row["roaster"]) in english:
+                row["roasterEn"] = english[key(row["roaster"])]
     return sorted((v for variants in result.values() for v in variants), key=lambda row: (key(row["roaster"]), key(row["name"])))
 
 def main():
@@ -246,14 +275,14 @@ def main():
             counts.update(sitemap=len(urls), listed=len(listings))
             for url in sorted(urls | listings.keys()):
                 checked_urls.add(url)
-                title, category = listings.get(url, ("", ""))
+                title, category, category_en = listings.get(url, ("", "", ""))
                 if not title and NON_BEAN.search(key(unquote(urlsplit(url).path).replace("-", " "))):
                     counts["non-coffee"] += 1
                     continue
                 html = reader.read(url)
                 product = next((n for n in ProductPage(html).structured if n.get("@type") == "Product"), {})
                 title = product.get("name") or title
-                item, reason = parse_item(title, url, category, html)
+                item, reason = parse_item(title, url, category, html, category_en)
                 counts[reason or "included"] += 1
                 if item:
                     rows.append(item)

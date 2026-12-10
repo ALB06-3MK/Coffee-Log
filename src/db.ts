@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 import type { EntityTable } from 'dexie'
-import { backupVersion, defaultPreferences, seedGrinders } from './config'
+import { backupVersion, defaultPreferences } from './config'
 import type { Backup, Bean, Brew, Grinder, Preferences } from './models'
 
 export const db = new Dexie('coffee-log') as Dexie & {
@@ -18,13 +18,6 @@ db.version(1).stores({
 })
 
 db.on('populate', async () => {
-  const now = new Date().toISOString()
-  await db.grinders.bulkAdd(seedGrinders.map((grinder) => ({
-    ...grinder,
-    defaultSetting: '',
-    createdAt: now,
-    updatedAt: now,
-  })))
   await db.preferences.add(defaultPreferences)
 })
 
@@ -62,6 +55,16 @@ export async function saveGrinder(grinder: Grinder, previous?: Grinder) {
     } else {
       await db.grinders.add(grinder)
     }
+  })
+}
+
+/** Deletes a grinder only when no saved brew refers to it. Returns false when it is in use. */
+export async function deleteUnusedGrinder(id: string) {
+  return db.transaction('rw', [db.grinders, db.brews], async () => {
+    const used = await db.brews.filter((brew) => brew.grinderId === id).count()
+    if (used) return false
+    await db.grinders.delete(id)
+    return true
   })
 }
 

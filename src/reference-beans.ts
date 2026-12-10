@@ -47,7 +47,7 @@ export function referenceSuggestions(references: readonly ReferenceBean[], field
     const { bean } = item
     const name = item[field]
     if (name.startsWith(query)) prefixes.push(bean)
-    else if (matches.length < 6 && name.includes(query)) matches.push(bean)
+    else if (matches.length < 6 && name.includes(' ' + query)) matches.push(bean)
     if (prefixes.length === 6) break
   }
   return [...prefixes, ...matches].slice(0, 6)
