@@ -99,7 +99,7 @@ export function activePage(route: Route) {
     case 'brew-form': return route.intent === 'edit' ? 'history' : 'newBrew'
     case 'brew-details': return 'history'
     case 'taste-guide': return 'beans'
-    case 'import':
+    case 'import': return 'share'
     case 'brew-now': return 'newBrew'
     default: return route.page
   }

@@ -66,6 +66,10 @@ export function ShareScreen({ beans, brews, references, t }: {
   return (
     <div className="page-stack narrow-page">
       <PageHeading title={t('share')} subtitle={t('shareIntro')} />
+      <a className="import-banner" href={paths.importRecipe}>
+        <span className="emoji" aria-hidden="true">📷</span>
+        <span className="flex-1"><strong>{t('importRecipe')}</strong><small className="block">{t('importFromShare')}</small></span>
+      </a>
       <Segmented label={t('share')} value={mode} onChange={setMode}
         options={[{ value: 'brews', label: t('shareFromBrews') }, { value: 'manual', label: t('shareManual') }]} />
       {mode === 'brews'

@@ -133,6 +133,7 @@ M7 - FINAL QA AND HANDOFF
 
 ## CHANGELOG
 
+- 2026-12-10 - Live camera QR scan for shared recipes; import linked from the Share page. Next: a starred "my recipe" per bean.
 - 2026-12-10 - Published to GitHub Pages and fixed image and document paths under the sub-path.
 - 2026-12-10 - Prepared GitHub Pages publishing (owner approved): sub-path build via BASE_PATH and a deploy workflow. Waiting for the repository to be created.
 - 2026-12-10 — Feedback round 3: V60 and espresso guidance in the taste guide, recipe import from a QR picture, phone access over the home network, refreshed catalog.

@@ -1,5 +1,6 @@
-import { Check, ImagePlus } from 'lucide-react'
-import { useState } from 'react'
+import { Camera, Check, ImagePlus } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { QrCamera } from '../qr-camera'
 import { MetaPills, NoteTiles, PageHeading } from '../components'
 import { saveBean } from '../db'
 import { formatTime } from '../i18n'
@@ -16,6 +17,8 @@ export function ImportRecipe({ beans, grinders, brews, t }: {
   const [recipe, setRecipe] = useState<SharedRecipe>()
   const [state, setState] = useState<'idle' | 'reading' | 'failed' | 'saveFailed'>('idle')
   const [saving, setSaving] = useState(false)
+  const [camera, setCamera] = useState(false)
+  const found = useCallback((shared: SharedRecipe) => { setCamera(false); setState('idle'); setRecipe(shared) }, [])
 
   async function pick(file: File | undefined) {
     if (!file) return
@@ -63,6 +66,10 @@ export function ImportRecipe({ beans, grinders, brews, t }: {
   return (
     <div className="page-stack narrow-page">
       <PageHeading title={t('importRecipe')} subtitle={t('importIntro')} />
+      {camera && <QrCamera onFound={found} onClose={() => setCamera(false)} t={t} />}
+      <button type="button" className="button button-primary import-camera" onClick={() => { setRecipe(undefined); setCamera(true) }}>
+        <Camera size={22} aria-hidden="true" />{t('scanCamera')}
+      </button>
       <label className="import-drop">
         <ImagePlus size={34} aria-hidden="true" />
         <strong>{t(state === 'reading' ? 'readingImage' : 'pickImage')}</strong>
