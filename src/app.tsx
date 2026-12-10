@@ -60,7 +60,7 @@ const mobileOrder = ['history', 'beans', 'newBrew', 'grinders', 'share', 'settin
 function Brand({ locale, t }: { locale: Locale; t: Translate }) {
   return (
     <a className="wordmark" href={paths.history}>
-      <img src="/icon-192.png" width={46} height={46} alt="" />
+      <img src={import.meta.env.BASE_URL + 'icon-192.png'} width={46} height={46} alt="" />
       <span>
         <strong>{t('appName')}</strong>
         {locale === 'ar' && <span className="wordmark-english" lang="en" dir="ltr">COFFEE LOG</span>}

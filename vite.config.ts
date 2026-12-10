@@ -4,7 +4,11 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// GitHub Pages serves a project from /<repository>/; the deploy workflow sets BASE_PATH.
+const base = process.env.BASE_PATH ?? '/'
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     {
@@ -18,14 +22,14 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       manifest: {
-        id: '/',
+        id: base,
         name: 'سجل القهوة | Coffee Log',
         short_name: 'سجل القهوة',
         description: 'سجلّ لتحضيرات V60 والإسبريسو.',
         lang: 'ar',
         dir: 'rtl',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         background_color: '#f7f4ef',
         theme_color: '#f7f4ef',

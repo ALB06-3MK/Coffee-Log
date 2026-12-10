@@ -132,6 +132,7 @@ M7 - FINAL QA AND HANDOFF
 
 ## CHANGELOG
 
+- 2026-12-10 - Prepared GitHub Pages publishing (owner approved): sub-path build via BASE_PATH and a deploy workflow. Waiting for the repository to be created.
 - 2026-12-10 — Feedback round 3: V60 and espresso guidance in the taste guide, recipe import from a QR picture, phone access over the home network, refreshed catalog.
 - 2026-12-10 — Feedback round 2: first-letter search, chosen-flavor summary, cup taste with dial-in advice before saving, taste in comparison and details, taste guide, Share page with recipe cards and PNG export, and a Brew now! pour timer.
 - 2026-12-10 — Redesign: new palette, glass icons, illustrations and motion; beans and roasters tabs with a bean sheet; auto-filled bean form with optional region, variety and process; method cards and minutes-and-seconds V60 time; user-added grinders with texture guidance; refreshed catalog with region, variety, process, tasting notes and store-provided English roaster names.
