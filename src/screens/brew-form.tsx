@@ -53,7 +53,7 @@ const brewIssueLabels = {
 
 export function BrewForm({ source, intent, beans, grinders, brews, onSaved, locale, t, initialTime, initialMethod, imported, initialAmounts }: {
   imported?: boolean
-  initialAmounts?: { dose?: number; liquid?: number; pours?: number; ice?: number }
+  initialAmounts?: { dose?: number; liquid?: number; pours?: number[]; ice?: number }
   initialTime?: number
   initialMethod?: string
   source?: Brew
@@ -96,12 +96,13 @@ export function BrewForm({ source, intent, beans, grinders, brews, onSaved, loca
     }
     // Amounts typed on the Brew now! screen fill the matching mode.
     const water = Math.round(initialAmounts?.liquid ?? 0)
-    const count = Math.round(initialAmounts?.pours ?? 0)
     if (!originalV60 && initialMethod !== 'espresso' && water > 0) {
       const mode = initialMethod === 'iced' ? 'iced' : 'hot'
-      const pours = count ? distributePours(water, count) : []
+      // Use the pours from the timer only when they add up to the hot water.
+      const given = initialAmounts?.pours ?? []
+      const pours = given.reduce((sum, value) => sum + value, 0) === water ? given.map(String) : []
       const ice = Math.round(initialAmounts?.ice ?? 0)
-      draft[mode] = { ...draft[mode], hotWater: String(water), ...(mode === 'iced' && ice > 0 ? { ice: String(ice) } : {}), ...(pours.length && pours.every(Boolean) ? { pours: pours.map(String) } : {}) }
+      draft[mode] = { ...draft[mode], hotWater: String(water), ...(mode === 'iced' && ice > 0 ? { ice: String(ice) } : {}), ...(pours.length ? { pours } : {}) }
     }
     return draft
   })
@@ -439,7 +440,7 @@ function AdviceSheet({ taste, advice, t, onSave, onBack }: {
   )
 }
 
-function PoursEditor({ pours, hotWater, t, onChange }: {
+export function PoursEditor({ pours, hotWater, t, onChange }: {
   pours: string[]; hotWater: string; t: Translate; onChange: (values: string[]) => void
 }) {
   const sum = pours.reduce((total, value) => total + Number(value), 0)

@@ -42,8 +42,8 @@ describe('dial-in advice', () => {
 
 describe('brew-now link', () => {
   it('carries safe amounts into the brew form and drops nonsense', () => {
-    const route = parseRoute(paths.newBrewWithTime(150, 'iced', 20, 200, 3))
-    expect(route).toMatchObject({ page: 'brew-form', time: 150, method: 'iced', dose: 20, liquid: 200, pours: 3 })
+    const route = parseRoute(paths.newBrewWithTime(150, 'iced', 20, 200, [50, 75, 75]))
+    expect(route).toMatchObject({ page: 'brew-form', time: 150, method: 'iced', dose: 20, liquid: 200, pours: [50, 75, 75] })
     expect(parseRoute('#/new-brew?time=150&method=hot&dose=-5&liquid=abc')).toMatchObject({ dose: undefined, liquid: undefined })
   })
 })

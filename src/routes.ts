@@ -23,16 +23,16 @@ export const paths = {
   brewNow: '#/brew-now',
   importRecipe: '#/import',
   importedBrew: '#/new-brew?from=recipe',
-  newBrewWithTime: (seconds: number, method: string, doseG?: number, liquid?: number, pours?: number, iceG?: number) => '#/new-brew?' + new URLSearchParams({
+  newBrewWithTime: (seconds: number, method: string, doseG?: number, liquid?: number, pours?: number[], iceG?: number) => '#/new-brew?' + new URLSearchParams({
     time: String(seconds), method,
-    ...(doseG ? { dose: String(doseG) } : {}), ...(liquid ? { liquid: String(liquid) } : {}), ...(pours ? { pours: String(pours) } : {}), ...(iceG ? { ice: String(iceG) } : {}),
+    ...(doseG ? { dose: String(doseG) } : {}), ...(liquid ? { liquid: String(liquid) } : {}), ...(pours?.length ? { pours: pours.join('-') } : {}), ...(iceG ? { ice: String(iceG) } : {}),
   }),
 } as const
 
 type Route =
   | { page: 'history' | 'beans' | 'grinders' | 'settings' | 'missing' | 'taste-guide' | 'share' | 'brew-now' | 'import' }
   | { page: 'roasters'; group?: string }
-  | { page: 'brew-form'; intent: 'new'; time?: number; method?: string; imported?: boolean; dose?: number; liquid?: number; pours?: number; ice?: number }
+  | { page: 'brew-form'; intent: 'new'; time?: number; method?: string; imported?: boolean; dose?: number; liquid?: number; pours?: number[]; ice?: number }
   | { page: 'brew-form'; intent: 'edit' | 'repeat'; id: string }
   | { page: 'brew-details'; id: string }
   | { page: 'bean-form' | 'grinder-form'; id?: string; next?: 'brew'; source?: string }
@@ -54,13 +54,17 @@ export function parseRoute(hash: string): Route {
   if (path === paths.newBrew && params.has('time')) {
     const time = Number(params.get('time'))
     // Values from the link are only starting points; the form validates everything before saving.
+    const pourList = (text: string | null) => {
+      const values = (text ?? '').split('-').map(Number)
+      return values.length && values.length <= 8 && values.every((value) => Number.isInteger(value) && value > 0 && value <= 2000) ? values : undefined
+    }
     const positive = (key: string, max: number) => {
       const value = Number(params.get(key))
       return Number.isFinite(value) && value > 0 && value <= max ? value : undefined
     }
     return {
       page: 'brew-form', intent: 'new', time: Number.isInteger(time) && time > 0 ? time : undefined, method: params.get('method') ?? undefined,
-      dose: positive('dose', 100), liquid: positive('liquid', 2000), pours: positive('pours', 8), ice: positive('ice', 2000),
+      dose: positive('dose', 100), liquid: positive('liquid', 2000), pours: pourList(params.get('pours')), ice: positive('ice', 2000),
     }
   }
   if (hash === paths.newBrew) return { page: 'brew-form', intent: 'new' }

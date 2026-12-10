@@ -1,7 +1,10 @@
-import { Check, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react'
+import { Check, Pause, Play, RotateCcw, SkipForward } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { GlassIcon, InputField, PageHeading } from '../components'
+import { distributePours } from '../coffee'
+import { GlassIcon, PageHeading } from '../components'
+import { numberRange, StepField, WheelField, withValue } from '../wheel-picker'
+import { PoursEditor } from './brew-form'
 import { brewWindow, coffee } from '../config'
 import { formatTime } from '../i18n'
 import type { Translate } from '../i18n'
@@ -40,7 +43,7 @@ function useWakeLock(active: boolean) {
 
 export function BrewNow({ t }: { t: Translate }) {
   const [kind, setKind] = useState<Kind>('hot')
-  const [pours, setPours] = useState(4)
+  const [pourLists, setPourLists] = useState({ hot: distributePours(300, 4), iced: distributePours(200, 3) })
   const [ice, setIce] = useState('100')
   const [amounts, setAmounts] = useState({ hot: { dose: '20', liquid: '300' }, iced: { dose: '20', liquid: '200' }, espresso: { dose: String(coffee.espresso.doseG), liquid: String(coffee.espresso.doseG * 2) } })
   const amount = amounts[kind]
@@ -60,7 +63,10 @@ export function BrewNow({ t }: { t: Translate }) {
   const [now, setNow] = useState(() => Date.now())
   const [marks, setMarks] = useState<number[]>([])
   const [finalSeconds, setFinalSeconds] = useState(0)
-  const steps = kind === 'espresso' ? 1 : pours
+  const pourList = kind === 'espresso' ? [] : pourLists[kind]
+  const steps = kind === 'espresso' ? 1 : pourList.length
+  const pourSum = pourList.reduce((sum, value) => sum + Number(value), 0)
+  const poursValid = kind === 'espresso' || (pourSum === Number(amounts[kind].liquid) && pourList.every((value) => Number(value) > 0))
   useWakeLock(phase === 'countdown' || phase === 'running')
 
   useEffect(() => {
@@ -136,30 +142,34 @@ export function BrewNow({ t }: { t: Translate }) {
               </button>
             ))}
           </div>
-          <div className="fields-grid">
-            <InputField label={t('dose')} unit="g" dir="ltr" inputMode="decimal" value={amount.dose}
-              onChange={(event) => setAmounts({ ...amounts, [kind]: { ...amount, dose: event.target.value } })} />
-            <InputField label={t(kind === 'espresso' ? 'yieldOut' : 'hotWater')} unit={kind === 'espresso' ? 'g' : 'ml'} dir="ltr" inputMode="decimal"
-              value={amount.liquid} onChange={(event) => setAmounts({ ...amounts, [kind]: { ...amount, liquid: event.target.value } })} />
-            {kind === 'iced' && <InputField label={t('ice')} unit="g" dir="ltr" inputMode="numeric" value={ice} onChange={(event) => setIce(event.target.value)} />}
-          </div>
+          <WheelField label={t('dose')} t={t} display={(amount.dose || '—') + ' ' + t('grams')}
+            columns={[{ label: t('dose'), unit: t('grams'), value: dose || 18,
+              values: withValue(numberRange(1, 50, 0.5), dose || 18) }]}
+            onChange={([value]) => setAmounts({ ...amounts, [kind]: { ...amount, dose: String(value) } })} />
+          {kind === 'espresso' ? (
+            <StepField label={t('yieldOut')} unit={t('grams')} step={1} value={amount.liquid}
+              onChange={(value) => setAmounts({ ...amounts, espresso: { ...amount, liquid: value } })} />
+          ) : (
+            <>
+              <StepField label={t('hotWater')} unit={t('milliliters')} step={10} value={amount.liquid}
+                onChange={(value) => {
+                  setAmounts({ ...amounts, [kind]: { ...amount, liquid: value } })
+                  setPourLists({ ...pourLists, [kind]: distributePours(Number(value), pourList.length) })
+                }} />
+              {kind === 'iced' && <StepField label={t('ice')} unit={t('grams')} step={10} value={ice} onChange={setIce} />}
+            </>
+          )}
           <p className="brew-now-target">{t('ratio')} <bdi dir="ltr">{ratio}</bdi> · {t('targetTime')} <bdi dir="ltr">{windowText}</bdi></p>
           {kind !== 'espresso' && (
-            <div className="brew-now-row">
-              <span className="field-label">{t('poursCount')}</span>
-              <div className="stepper" role="group" aria-label={t('poursCount')}>
-                <button type="button" aria-label={t('removePour')} disabled={pours <= 1} onClick={() => setPours(pours - 1)}><Minus size={18} /></button>
-                <output>{pours}</output>
-                <button type="button" aria-label={t('addPour')} disabled={pours >= 8} onClick={() => setPours(pours + 1)}><Plus size={18} /></button>
-              </div>
-            </div>
+            <PoursEditor pours={pourList} hotWater={amount.liquid} t={t}
+              onChange={(values) => setPourLists({ ...pourLists, [kind]: values })} />
           )}
           <label className="brew-now-row">
             <span className="field-label">{t('countdownFirst')}</span>
             <input type="checkbox" className="switch" checked={useCountdown} onChange={(event) => setUseCountdown(event.target.checked)} />
           </label>
         </div>
-        <button type="button" className="button button-primary brew-now-start" onClick={start}>
+        <button type="button" className="button button-primary brew-now-start" disabled={!poursValid} onClick={start}>
           <Play size={22} aria-hidden="true" />{t('startTimer')}
         </button>
         <a className="button button-quiet" href={paths.newBrew}>{t('skipTimer')}</a>
@@ -218,7 +228,7 @@ export function BrewNow({ t }: { t: Translate }) {
             <strong>{t(verdict === 'onTarget' ? 'timeOnTarget' : verdict === 'fast' ? 'timeFast' : 'timeSlow')}</strong>
             <p>{t(verdict === 'onTarget' ? 'timeOnTargetHint' : verdict === 'fast' ? (kind === 'espresso' ? 'timeFastEspresso' : 'timeFastV60') : (kind === 'espresso' ? 'timeSlowEspresso' : 'timeSlowV60'))}</p>
           </div>
-          <a className="button button-primary" href={paths.newBrewWithTime(finalSeconds, kind, dose || undefined, liquid || undefined, kind === 'espresso' ? undefined : pours, kind === 'iced' ? Number(ice) || undefined : undefined)}>{t('logThisBrew')}</a>
+          <a className="button button-primary" href={paths.newBrewWithTime(finalSeconds, kind, dose || undefined, liquid || undefined, kind === 'espresso' ? undefined : pourList.map(Number), kind === 'iced' ? Number(ice) || undefined : undefined)}>{t('logThisBrew')}</a>
           <button type="button" className="button button-secondary" onClick={() => setPhase('setup')}>
             <RotateCcw size={18} aria-hidden="true" />{t('brewAgain')}
           </button>
