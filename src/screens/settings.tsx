@@ -127,7 +127,7 @@ export function SettingsScreen({ beans, brews, grinders, preferences, onChange, 
 
       <Section title={t('catalogSnapshot')}>
         <p><time>{catalogInfo.date}</time> — v{catalogInfo.version}</p>
-        <a className="button button-secondary" href="/docs/reference-data.md" target="_blank" rel="noreferrer">{t('catalogUpdate')}</a>
+        <a className="button button-secondary" href={import.meta.env.BASE_URL + 'docs/reference-data.md'} target="_blank" rel="noreferrer">{t('catalogUpdate')}</a>
       </Section>
       <Section title={t('installTitle')} icon={<Smartphone size={20} />}>
         <p className="muted">{t('installHint')}</p>

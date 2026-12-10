@@ -53,8 +53,8 @@ export function HistoryIntro({ locale, t }: { locale: Locale; t: Translate }) {
       )} />
       <section className="history-hero" aria-labelledby="hero-title">
         <picture>
-          <source media="(max-width: 720px)" srcSet="/coffee-hero-mobile.webp" />
-          <img className="hero-image" src="/coffee-hero.jpg" alt="" fetchPriority="high" />
+          <source media="(max-width: 720px)" srcSet={import.meta.env.BASE_URL + 'coffee-hero-mobile.webp'} />
+          <img className="hero-image" src={import.meta.env.BASE_URL + 'coffee-hero.jpg'} alt="" fetchPriority="high" />
         </picture>
         <div className="hero-steam" aria-hidden="true"><span /><span /><span /></div>
         <div className="hero-content">
