@@ -154,3 +154,26 @@
 .mobile-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); inset-inline: max(0.5rem, env(safe-area-inset-left)); }
 .mobile-nav a span:last-child { font-size: 0.68rem; white-space: nowrap; }
 
+
+/* Taste guide: V60 and espresso side by side. */
+.guide-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; margin-block-start: 0.45rem; }
+.guide-methods section { padding: 0.6rem; border-radius: var(--r-sm); border: 1.5px solid var(--line); }
+.guide-methods section:last-child { background: var(--amber-pale); border-color: transparent; }
+.guide-methods h3 { display: flex; align-items: center; gap: 0.35rem; font-weight: 800; font-size: 0.9rem; margin-block-end: 0.3rem; }
+.guide-methods h3 svg { width: 1.7rem; height: 1.7rem; flex: none; }
+.guide-methods p { font-size: 0.82rem; line-height: 1.65; }
+.shot-times { display: grid; gap: 0.45rem; margin-block-end: 0.7rem; }
+.shot-times li { padding: 0.65rem 0.8rem; border-radius: var(--r-sm); background: var(--canvas); border-inline-start: 5px solid var(--amber); }
+.shot-times li[data-shot="good"] { border-color: var(--green); }
+.shot-times li[data-shot="slow"] { border-color: var(--accent); }
+.shot-times h3, .guide-block h3 { font-weight: 800; }
+.shot-times p, .guide-block p, .guide-block li { font-size: 0.88rem; line-height: 1.7; }
+.guide-block { margin-block-start: 0.8rem; }
+.guide-block ol { list-style: decimal; padding-inline-start: 1.3rem; }
+
+/* Import a friend's recipe. */
+.import-banner { display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; border-radius: var(--r-lg); border: 1.5px dashed var(--green); background: var(--green-pale); }
+.import-banner .emoji { font-size: 1.6rem; }
+.import-banner small { color: var(--muted); }
+.import-drop { display: grid; justify-items: center; gap: 0.6rem; padding: 2rem 1rem; text-align: center; border-radius: var(--r-xl); border: 2px dashed var(--line); background: var(--paper); cursor: pointer; }
+.import-drop:focus-within { border-color: var(--accent); }

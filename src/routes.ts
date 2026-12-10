@@ -21,13 +21,15 @@ export const paths = {
   tasteGuide: '#/taste-guide',
   share: '#/share',
   brewNow: '#/brew-now',
+  importRecipe: '#/import',
+  importedBrew: '#/new-brew?from=recipe',
   newBrewWithTime: (seconds: number, method: string) => '#/new-brew?' + new URLSearchParams({ time: String(seconds), method }),
 } as const
 
 type Route =
-  | { page: 'history' | 'beans' | 'grinders' | 'settings' | 'missing' | 'taste-guide' | 'share' | 'brew-now' }
+  | { page: 'history' | 'beans' | 'grinders' | 'settings' | 'missing' | 'taste-guide' | 'share' | 'brew-now' | 'import' }
   | { page: 'roasters'; group?: string }
-  | { page: 'brew-form'; intent: 'new'; time?: number; method?: string }
+  | { page: 'brew-form'; intent: 'new'; time?: number; method?: string; imported?: boolean }
   | { page: 'brew-form'; intent: 'edit' | 'repeat'; id: string }
   | { page: 'brew-details'; id: string }
   | { page: 'bean-form' | 'grinder-form'; id?: string; next?: 'brew'; source?: string }
@@ -44,6 +46,8 @@ function parseRoute(hash: string): Route {
   if (hash === paths.tasteGuide) return { page: 'taste-guide' }
   if (hash === paths.share) return { page: 'share' }
   if (hash === paths.brewNow) return { page: 'brew-now' }
+  if (hash === paths.importRecipe) return { page: 'import' }
+  if (hash === paths.importedBrew) return { page: 'brew-form', intent: 'new', imported: true }
   if (path === paths.newBrew && params.has('time')) {
     const time = Number(params.get('time'))
     return { page: 'brew-form', intent: 'new', time: Number.isInteger(time) && time > 0 ? time : undefined, method: params.get('method') ?? undefined }
@@ -95,6 +99,7 @@ export function activePage(route: Route) {
     case 'brew-form': return route.intent === 'edit' ? 'history' : 'newBrew'
     case 'brew-details': return 'history'
     case 'taste-guide': return 'beans'
+    case 'import':
     case 'brew-now': return 'newBrew'
     default: return route.page
   }

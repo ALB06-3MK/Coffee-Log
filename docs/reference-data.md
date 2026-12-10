@@ -55,7 +55,9 @@ Origin may be blank for blends or listings without country information. The sear
 
 ## Published catalog coverage
 
-687 distinct entries. A shared bean counts once per store.
+The 2026-12-10 refresh has 785 distinct entries from 86 roasters: 551 with origin, 400 with process, 375 with tasting notes. The wtr.sa crawl stopped early on an HTTP 302. The tables below describe the earlier 687-entry release, because the coverage audit file was not regenerated.
+
+A shared bean counts once per store.
 
 | Store | Roasters | Beans |
 | --- | ---: | ---: |

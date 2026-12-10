@@ -1,3 +1,4 @@
+import { newId } from '../id'
 import {
   Bean as BeanIcon, Coffee, Droplets, Lightbulb, Minus, Plus, Sparkles, Star, Timer,
 } from 'lucide-react'
@@ -50,7 +51,8 @@ const brewIssueLabels = {
   yieldG: 'yieldOut',
 } as const
 
-export function BrewForm({ source, intent, beans, grinders, brews, onSaved, locale, t, initialTime, initialMethod }: {
+export function BrewForm({ source, intent, beans, grinders, brews, onSaved, locale, t, initialTime, initialMethod, imported }: {
+  imported?: boolean
   initialTime?: number
   initialMethod?: string
   source?: Brew
@@ -142,7 +144,7 @@ export function BrewForm({ source, intent, beans, grinders, brews, onSaved, loca
       : { method, yieldG: Number(espresso.yield), manualYield: espresso.manual }
 
     const parsed = brewSchema.safeParse({
-      id: previous?.id ?? crypto.randomUUID(),
+      id: previous?.id ?? newId(),
       brewedAt: previous?.brewedAt ?? now,
       updatedAt: now,
       beanId,
@@ -187,11 +189,19 @@ export function BrewForm({ source, intent, beans, grinders, brews, onSaved, loca
 
   return (
     <div className="page-stack brew-page">
-      <PageHeading title={t(titles[intent])} subtitle={intent === 'repeat' ? t('repeatHint') : undefined} />
+      <PageHeading title={t(imported ? 'importedTitle' : titles[intent])}
+        subtitle={imported ? t('importedHint') : intent === 'repeat' ? t('repeatHint') : undefined} />
       <form className="form-stack" onSubmit={submit} noValidate>
         <FormErrors errors={errors} t={t} />
 
-        {intent === 'new' && !initialTime && (
+        {intent === 'new' && !initialTime && !imported && (
+          <a className="import-banner" href={paths.importRecipe}>
+            <span className="emoji" aria-hidden="true">📥</span>
+            <span className="flex-1"><strong>{t('importRecipe')}</strong><small className="block">{t('importRecipeHint')}</small></span>
+          </a>
+        )}
+
+        {intent === 'new' && !initialTime && !imported && (
           <a className="brew-now-banner" href={paths.brewNow}>
             <span className="brew-now-pulse" aria-hidden="true"><Timer size={22} /></span>
             <span className="flex-1"><strong>{t('brewNow')}</strong><small className="block">{t('brewNowHint')}</small></span>

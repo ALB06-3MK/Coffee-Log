@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { beansOfRoaster, roasterInitial, roasterLabel, startsWithTerm } from './catalog-labels'
 import { dialInAdvice, joinTime, splitTime } from './coffee'
 import { elapsedSeconds } from './screens/brew-now'
+import { decodeRecipe, draftFromRecipe, encodeRecipe } from './recipe-code'
 import { noteVisual, originFlag } from './flavor-icons'
 import type { ReferenceBean } from './models'
 import { numberRange, withValue } from './wheel-picker'
@@ -43,6 +44,25 @@ describe('first-letter search', () => {
     expect(startsWithTerm('محمصة سلوب', 'س')).toBe(true)
     expect(startsWithTerm('بلاك سيب', 'لا')).toBe(false)
     expect(startsWithTerm('Black Knight', 'kn')).toBe(true)
+  })
+})
+
+describe('shared recipe code', () => {
+  const recipe = {
+    bean: { name: 'شلشلي', roaster: 'محمصة دبليو', notes: ['توت'] },
+    method: 'iced' as const, doseG: 20, waterMl: 200, iceG: 100, temperatureC: 93, timeSec: 180,
+  }
+  it('survives a round trip and fills a draft with an empty grind', () => {
+    const decoded = decodeRecipe(encodeRecipe(recipe)!)
+    expect(decoded).toEqual(recipe)
+    const draft = draftFromRecipe(decoded!, 'bean', 'grinder', '')
+    expect(draft).toMatchObject({ method: 'v60', mode: 'iced', hotWaterMl: 200, iceG: 100, poursMl: [200], grindSetting: '' })
+  })
+  it('rejects anything that is not a bounded recipe', () => {
+    expect(decodeRecipe('https://example.com')).toBeUndefined()
+    expect(decodeRecipe('CL1:{broken')).toBeUndefined()
+    expect(encodeRecipe({ ...recipe, doseG: -1 })).toBeUndefined()
+    expect(encodeRecipe({ ...recipe, bean: { name: 'x'.repeat(200), notes: [] } })).toBeUndefined()
   })
 })
 

@@ -1,3 +1,4 @@
+import { newId } from '../id'
 import { useRef, useState } from 'react'
 import { InputField } from '../components'
 import { saveBrew } from '../db'
@@ -21,7 +22,7 @@ export function QuickLog({ brew, t }: { brew: Brew; t: Translate }) {
     setFailed(false)
     try {
       const entry = quickBrew(brew, editing ? { doseG: Number(dose), grindSetting: grind, temperatureC: Number(temp) } : brew,
-        crypto.randomUUID(), new Date().toISOString())
+        newId(), new Date().toISOString())
       const { brewSchema } = await import('../models')
       await saveBrew(brewSchema.parse(entry))
       navigate(paths.brew(entry.id))

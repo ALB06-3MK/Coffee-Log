@@ -18,6 +18,7 @@ import { BrewDetails, emptyHistoryFilters, HistoryIntro, HistoryScreen } from '.
 import type { HistoryFilters } from './screens/history'
 
 
+import { importedDraft } from './recipe-code'
 
 const BrewForm = lazy(() => import('./screens/brew-form').then(m => ({ default: m.BrewForm })))
 
@@ -31,6 +32,7 @@ const Roasters = lazy(() => import('./screens/roasters').then(m => ({ default: m
 const SettingsScreen = lazy(() => import('./screens/settings').then(m => ({ default: m.SettingsScreen })))
 const TasteGuide = lazy(() => import('./screens/taste-guide').then(m => ({ default: m.TasteGuide })))
 const ShareScreen = lazy(() => import('./screens/share').then(m => ({ default: m.ShareScreen })))
+const ImportRecipe = lazy(() => import('./screens/import-recipe').then(m => ({ default: m.ImportRecipe })))
 const BrewNow = lazy(() => import('./screens/brew-now').then(m => ({ default: m.BrewNow })))
 
 const darkMediaQuery = '(prefers-color-scheme: dark)'
@@ -275,7 +277,8 @@ function JournalScreen({ route, journal, filters, references, onFilters, onStatu
         return <BrewPrerequisite title={t('noGrindersTitle')} description={t('grinderBeforeBrew')}
           to={paths.addGrinderForBrew} label={t('addGrinder')} icon={<Settings2 size={34} />} t={t} />
       }
-      return <BrewForm source={brew} intent={route.intent} beans={beans} grinders={grinders} brews={brews}
+      const imported = route.intent === 'new' && route.imported ? importedDraft() : undefined
+      return <BrewForm key={imported ? 'imported' : 'form'} source={imported ?? brew} imported={Boolean(imported)} intent={route.intent} beans={beans} grinders={grinders} brews={brews}
         initialTime={route.intent === 'new' ? route.time : undefined}
         initialMethod={route.intent === 'new' ? route.method : undefined}
         onSaved={onStatus} locale={locale} t={t} />
@@ -294,6 +297,8 @@ function JournalScreen({ route, journal, filters, references, onFilters, onStatu
       return <ShareScreen beans={beans} brews={brews} references={references} locale={locale} t={t} />
     case 'brew-now':
       return <BrewNow t={t} />
+    case 'import':
+      return <ImportRecipe beans={beans} grinders={grinders} brews={brews} t={t} />
     case 'missing':
       return missing()
   }

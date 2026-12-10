@@ -11,6 +11,7 @@ import { shownFlag } from '../flavor-icons'
 import { formatTime } from '../i18n'
 import type { Translate } from '../i18n'
 import type { Bean, Brew, FlavorTag, Locale, ReferenceBean } from '../models'
+import { encodeRecipe } from '../recipe-code'
 import { searchText } from '../reference-beans'
 import { paths } from '../routes'
 import { cardImage, shareText } from '../share-card'
@@ -35,12 +36,22 @@ function brewCard(brew: Brew, bean: Bean | undefined, t: Translate): ShareCard {
     { label: t('elapsed'), value: brew.method === 'v60' ? formatTime(brew.timeSec) : brew.timeSec + ' sec' },
     ...(brew.method === 'v60' ? [{ label: t('pours'), value: brew.poursMl.join(' + ') + ' ml' }] : []),
   ]
+  const notes = bean?.bagNotes?.length ? bean.bagNotes : (bean?.bagTags ?? brew.flavors).map((tag) => t(tag))
+  const code = bean && encodeRecipe({
+    bean: { name: bean.name, roaster: bean.roaster || undefined, origin: bean.origin, process: bean.process || undefined, roast: bean.roast, notes: notes.slice(0, 8) },
+    method: brew.method === 'espresso' ? 'espresso' : brew.mode,
+    doseG: brew.doseG, temperatureC: brew.temperatureC, timeSec: brew.timeSec, grind: brew.grindSetting.slice(0, 80),
+    ...(brew.method === 'espresso'
+      ? { yieldG: brew.yieldG }
+      : { waterMl: brew.hotWaterMl, iceG: brew.iceG || undefined, poursMl: brew.poursMl }),
+  })
   return {
+    code,
     beanName: bean?.name ?? t('missingRecord'),
     roaster: bean?.roaster,
     origin: bean?.origin,
     process: bean?.process,
-    notes: bean?.bagNotes?.length ? bean.bagNotes : (bean?.bagTags ?? brew.flavors).map((tag) => t(tag)),
+    notes,
     method: methodName(brew.method === 'espresso' ? 'espresso' : brew.mode, t) + (brew.taste ? '  ' + tasteEmoji[brew.taste] : ''),
     rows,
     rating: brew.rating,
@@ -120,12 +131,25 @@ function ManualRecipe({ beans, references, t }: { beans: Bean[]; references: rea
   const set = (key: keyof typeof recipe) => (value: string) => setRecipe({ ...recipe, [key]: value })
   const water = method === 'espresso' ? Number(recipe.yield) : Number(recipe.water) + (method === 'iced' ? Number(recipe.ice) : 0)
   const ratio = Number(recipe.dose) > 0 && water > 0 ? '1:' + Number((water / Number(recipe.dose)).toFixed(1)) : '—'
+  const allNotes = [...notes, ...tags.map((tag) => t(tag))].filter((note, index, list) => list.indexOf(note) === index)
+  const [minutes = '0', secs] = recipe.time.split(':')
+  const seconds = secs === undefined ? Number(minutes) : Number(minutes) * 60 + Number(secs)
+  const beanName = mine?.name || name.trim()
+  const roasterName = mine?.roaster || roaster || (listing && roasterLabel(listing)) || undefined
+  const code = encodeRecipe({
+    bean: { name: beanName, roaster: roasterName, origin: mine?.origin || listing?.origin || undefined, process: mine?.process || listing?.process || undefined, roast: mine?.roast || listing?.roast, notes: allNotes.slice(0, 8) },
+    method, doseG: Number(recipe.dose), temperatureC: Number(recipe.temp), timeSec: seconds > 0 ? Math.round(seconds) : undefined, grind: recipe.grind || undefined,
+    ...(method === 'espresso'
+      ? { yieldG: Number(recipe.yield) }
+      : { waterMl: Number(recipe.water), iceG: method === 'iced' ? Number(recipe.ice) : undefined }),
+  })
   const card: ShareCard = {
+    code,
     beanName: mine?.name || name || t('beanName'),
-    roaster: mine?.roaster || roaster || (listing && roasterLabel(listing)),
+    roaster: roasterName,
     origin: mine?.origin || listing?.origin,
     process: mine?.process || listing?.process,
-    notes: [...notes, ...tags.map((tag) => t(tag))].filter((note, index, list) => list.indexOf(note) === index),
+    notes: allNotes,
     method: methodName(method, t),
     rows: [
       { label: t('dose'), value: recipe.dose + ' g' },
@@ -202,7 +226,7 @@ function CardsOutput({ cards, t }: { cards: ShareCard[]; t: Translate }) {
   }
 
   async function shareAsImage(card: ShareCard) {
-    const blob = await cardImage(card, { dir, appName: t('appName'), dark })
+    const blob = await cardImage(card, { dir, appName: t('appName'), dark, scanHint: t('scanHint') })
     const file = new File([blob], 'coffee-recipe.png', { type: 'image/png' })
     try {
       if (navigator.canShare?.({ files: [file] })) {
@@ -248,12 +272,14 @@ function CardsOutput({ cards, t }: { cards: ShareCard[]; t: Translate }) {
           )
         })}
       </ul>
+      <p className="field-hint">{t('shareImageHint')} <a className="text-action" href={paths.importRecipe}>{t('importRecipe')}</a></p>
       <div className="button-row">
         <button type="button" className="button button-primary flex-1" onClick={() => void shareAsText()}>
           <Share2 size={18} aria-hidden="true" />{t('shareText')}
         </button>
         <button type="button" className="button button-secondary" onClick={() => {
-          void navigator.clipboard.writeText(text).then(() => setCopied(true))
+          // The clipboard is unavailable over plain http (a phone on the home network).
+          void navigator.clipboard?.writeText(text).then(() => setCopied(true))
         }}>
           {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}{t(copied ? 'copied' : 'copyText')}
         </button>

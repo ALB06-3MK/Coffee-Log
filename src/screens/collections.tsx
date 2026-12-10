@@ -1,3 +1,4 @@
+import { newId } from '../id'
 import { Bean as BeanIcon, Camera, Check, Lightbulb, Pencil, Plus, Settings2, Store, TimerReset, Trash2 } from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, CSSProperties, FormEvent } from 'react'
@@ -250,7 +251,7 @@ export function BeanForm({ source, preset, references, next, onSaved, locale, t 
     const now = new Date().toISOString()
     const parsed = beanSchema.safeParse({
       ...details,
-      id: previous?.id ?? crypto.randomUUID(),
+      id: previous?.id ?? newId(),
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
       body: details.body.trim() || undefined,
@@ -481,7 +482,7 @@ export function GrinderForm({ source, next, onSaved, t }: {
     if (saving) return
     const now = new Date().toISOString()
     const parsed = grinderSchema.safeParse({
-      id: previous?.id ?? crypto.randomUUID(),
+      id: previous?.id ?? newId(),
       createdAt: previous?.createdAt ?? now,
       updatedAt: now,
       name,
